@@ -1,0 +1,16 @@
+/**
+ * Hero / Photo Panel — handoff stub.
+ * See reference/pages/home.md and assets/decor/hero-field-svg.md
+ */
+.lf-hero-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-elevated);
+}
+
+.lf-hero-panel__media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

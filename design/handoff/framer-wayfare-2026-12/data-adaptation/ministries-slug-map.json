@@ -1,0 +1,65 @@
+{
+  "note": "Framer HTML filename → Love Feast ministry slug. Travel destination pages are layout-only unless product adds DB rows.",
+  "seedSlugs": ["youth-gathering", "potters-inn"],
+  "mappings": [
+    {
+      "framerFile": "subpages/activities_potter-s-inn.html",
+      "framerPath": "/activities/potter-s-inn",
+      "phpRoute": "/activities/potters-inn",
+      "dbSlug": "potters-inn",
+      "contentPolicy": "replace-copy"
+    },
+    {
+      "framerFile": "subpages/activities_italy.html",
+      "framerPath": "/activities/italy",
+      "phpRoute": null,
+      "dbSlug": null,
+      "contentPolicy": "layout-reference-only"
+    },
+    {
+      "framerFile": "subpages/activities_japan.html",
+      "framerPath": "/activities/japan",
+      "phpRoute": null,
+      "dbSlug": null,
+      "contentPolicy": "layout-reference-only"
+    },
+    {
+      "framerFile": "subpages/activities_greece.html",
+      "framerPath": "/activities/greece",
+      "phpRoute": null,
+      "dbSlug": null,
+      "contentPolicy": "layout-reference-only"
+    },
+    {
+      "framerFile": "subpages/activities_morocco.html",
+      "framerPath": "/activities/morocco",
+      "phpRoute": null,
+      "dbSlug": null,
+      "contentPolicy": "layout-reference-only"
+    },
+    {
+      "framerFile": "subpages/activities_patagonia.html",
+      "framerPath": "/activities/patagonia",
+      "phpRoute": null,
+      "dbSlug": null,
+      "contentPolicy": "layout-reference-only"
+    },
+    {
+      "framerFile": "subpages/activities_tanzania.html",
+      "framerPath": "/activities/tanzania",
+      "phpRoute": null,
+      "dbSlug": null,
+      "contentPolicy": "layout-reference-only"
+    },
+    {
+      "framerFile": "subpages/activities.html",
+      "framerPath": "/activities",
+      "phpRoute": "/activities",
+      "dbSlug": null,
+      "contentPolicy": "hub-from-ministries-table"
+    }
+  ],
+  "unmappedSeed": {
+    "youth-gathering": "Use activities_italy or generic destination layout as visual reference for /activities/youth-gathering"
+  }
+}

@@ -1,0 +1,15 @@
+/**
+ * Footer Columns / Brand / Rule — handoff stub.
+ */
+.lf-footer-columns {
+  display: grid;
+  gap: 2rem;
+  padding-block: var(--space-section, 4rem);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (min-width: 810px) {
+  .lf-footer-columns {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

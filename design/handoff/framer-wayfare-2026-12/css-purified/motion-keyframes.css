@@ -1,0 +1,26 @@
+/**
+ * Hero Field appear — handoff stub. Pair with optional motion.js (.is-in-view).
+ * See reference/motion-inventory.md (appear id 1fcpg9w)
+ */
+@keyframes lf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(150px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lf-hero-field.is-in-view {
+  animation: lf-fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-hero-field.is-in-view {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

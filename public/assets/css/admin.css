@@ -1,0 +1,282 @@
+/* IMP-17D — admin-only skin; tokens from #design-tokens */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--text-primary);
+    background: var(--bg-surface);
+    font-family: var(--font-sans), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.admin-page {
+    max-width: 56rem;
+    margin: 0 auto;
+    padding: 0 1.25rem 2.5rem;
+}
+
+.admin-page > h1 {
+    text-wrap: balance;
+    font-size: 1.5rem;
+    margin: 0 0 0.75rem;
+}
+
+.lede {
+    margin: 0 0 1rem;
+    color: var(--text-muted);
+}
+
+.admin-chrome {
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 1.25rem;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+.admin-chrome__inner {
+    max-width: 56rem;
+    margin: 0 auto;
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.admin-chrome__brand {
+    font-weight: 700;
+    color: var(--text-primary);
+    text-decoration: none;
+    margin-right: auto;
+}
+
+.admin-chrome__brand:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+.admin-chrome__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-chrome__nav a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: max(0.9375rem, 16px);
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.35rem;
+}
+
+.admin-chrome__nav a:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+}
+
+.admin-chrome__nav a[aria-current="page"] {
+    color: var(--brand-primary);
+    font-weight: 600;
+}
+
+.admin-chrome__logout {
+    margin: 0;
+}
+
+.admin-chrome__logout button {
+    min-height: 44px;
+    min-width: 44px;
+}
+
+.admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    margin: 0 0 1rem;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 1rem 0;
+}
+
+.event-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.event-list li {
+    margin-bottom: 0.5rem;
+}
+
+.event-list a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--brand-primary);
+}
+
+.reg-section {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.reg-form__field {
+    margin-bottom: 0.75rem;
+}
+
+.reg-form__field label {
+    display: block;
+    font-weight: 600;
+    font-size: max(1rem, 16px);
+}
+
+.reg-form__field input[type="text"],
+.reg-form__field input[type="tel"],
+.reg-form__field input[type="email"],
+.reg-form__field input[type="number"],
+.reg-form__field input[type="datetime-local"],
+.reg-form__field input[type="url"],
+.reg-form__field select,
+.reg-form__field textarea {
+    width: 100%;
+    max-width: 36rem;
+    min-height: 48px;
+    padding: 0.45rem 0.6rem;
+    margin-top: 0.25rem;
+    font: inherit;
+    font-size: max(1rem, 16px);
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-btn, 0.5rem);
+}
+
+.reg-form__field--checkbox label {
+    font-weight: normal;
+}
+
+.reg-form__submit,
+.admin-page button[type="submit"]:not(.btn) {
+    margin-top: 0.5rem;
+    padding: 0.5rem 1.25rem;
+    min-height: 44px;
+    font-weight: 600;
+    font-size: max(1rem, 16px);
+    cursor: pointer;
+    border-radius: var(--radius-btn, 0.5rem);
+    border: 1px solid transparent;
+    background: var(--brand-primary);
+    color: var(--brand-on-primary);
+}
+
+.reg-form__submit:focus-visible,
+.admin-page button:focus-visible,
+.admin-page a:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+.admin-login-form label {
+    font-weight: 600;
+    font-size: max(1rem, 16px);
+}
+
+.admin-login-form input[type="text"],
+.admin-login-form input[type="password"] {
+    width: 100%;
+    max-width: 20rem;
+    min-height: 48px;
+    padding: 0.45rem 0.6rem;
+    margin-top: 0.25rem;
+    font-size: max(1rem, 16px);
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-btn, 0.5rem);
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+}
+
+.admin-table th,
+.admin-table td {
+    border: 1px solid var(--border-subtle);
+    padding: 0.4rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.admin-table th {
+    background: var(--bg-elevated);
+    font-weight: 600;
+}
+
+.admin-textarea {
+    width: 100%;
+    max-width: 36rem;
+    font: inherit;
+    font-size: max(1rem, 16px);
+    padding: 0.45rem 0.6rem;
+}
+
+.admin-media-slot {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border-subtle);
+    max-width: 36rem;
+    border-radius: var(--radius-card, 0.75rem);
+    background: var(--bg-elevated);
+}
+
+.admin-upload-progress {
+    height: 0.35rem;
+    background: var(--bg-surface);
+    border-radius: 2px;
+    margin: 0.5rem 0;
+    overflow: hidden;
+}
+
+.admin-upload-progress__fill {
+    height: 100%;
+    width: 0;
+    background: var(--brand-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .admin-upload-progress__fill {
+        transition: width 0.15s ease;
+    }
+}
+
+.admin-upload-status--error {
+    color: var(--brand-secondary);
+    font-weight: 600;
+}
+
+.admin-banner {
+    padding: 0.75rem 1rem;
+    margin: 0 0 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card, 0.75rem);
+    background: var(--bg-elevated);
+}

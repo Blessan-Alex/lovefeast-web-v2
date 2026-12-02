@@ -1,0 +1,31 @@
+{
+  "note": "Suggested Cloudinary / media_assets slots when adopting Framer hero layouts. See plans/04-media.md.",
+  "globalSlots": [
+    {
+      "framerContext": "Home Hero Photo Panel",
+      "slot_scope": "global",
+      "slot_key_suggestion": "home_hero",
+      "resource_type": "image"
+    },
+    {
+      "framerContext": "Nav Sun logo",
+      "handoffAsset": "assets/brand/logo-sun-large.svg",
+      "integration": "Optional replace text logo in header.php"
+    }
+  ],
+  "perEntity": {
+    "ministryDetail": {
+      "cover": "ministries.cover_public_id",
+      "hero": "ministries.hero_config (image|video|carousel)",
+      "gallery": "ministry_media_items"
+    },
+    "eventDetail": {
+      "hero": "media_assets scoped to event id",
+      "card": "events listing thumb via slot or cover field"
+    },
+    "resourceDetail": {
+      "cover": "resources.cover_public_id",
+      "file": "resources.file_public_id"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "source": "index.html data-framer-hydrate-v2 + style data-framer-breakpoint-css",
+  "handoffStandard": true,
+  "note": "Love Feast integration should set header.navMobileBreakpointPx to 810 when adopting Framer nav layout.",
+  "breakpoints": [
+    {
+      "name": "desktopXL",
+      "mediaQuery": "(min-width: 1440px)",
+      "hashes": ["72rtr7", "7n42yc"]
+    },
+    {
+      "name": "desktop",
+      "mediaQuery": "(min-width: 1200px) and (max-width: 1439.98px)",
+      "hashes": ["17dxc9", "1ajqrxs"]
+    },
+    {
+      "name": "tablet",
+      "mediaQuery": "(min-width: 810px) and (max-width: 1199.98px)",
+      "hashes": ["mn4emp", "x1i0ey"]
+    },
+    {
+      "name": "mobile",
+      "mediaQuery": "(max-width: 809.98px)",
+      "hashes": ["ko5moy", "kd3v8u"]
+    }
+  ],
+  "visibilityPattern": ".hidden-{hash} { display: none !important; } per breakpoint"
+}

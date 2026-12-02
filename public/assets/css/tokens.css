@@ -1,0 +1,43 @@
+/* IMP-17A structural layout — no brand hex; colors come from #design-tokens */
+
+:root {
+    --container-narrow: 48rem;
+    --container-default: 80rem;
+    --container-wide: 90rem;
+}
+
+@font-face {
+    font-family: LoveFeastDisplay;
+    src: url('/assets/fonts/LoveFeastDisplay.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: LoveFeastSans;
+    src: url('/assets/fonts/LoveFeastSans.woff2') format('woff2');
+    font-weight: 400 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+html {
+    color-scheme: light dark;
+}
+
+html,
+body {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+body {
+    font-family: var(--font-sans), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+}

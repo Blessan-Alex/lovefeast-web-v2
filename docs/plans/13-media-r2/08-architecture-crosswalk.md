@@ -10,8 +10,8 @@ When editing **root** `plans/*.md`, use this table so guardrails, IMP waves, and
 
 | Plan file | Replace / update | With |
 |-----------|------------------|------|
-| [../00-architecture.md](../00-architecture.md) | Guardrail #1 signed POST to `api.cloudinary.com`; guardrail #2 transform URLs / eco video / `so_0`; tree `sign-cloudinary.php`, `lib/cloudinary.php`; env `CLOUDINARY_*`; upload flow diagram | Presigned **PUT** to `*.r2.cloudflarestorage.com`; public **GET** via `media.{domain}`; `sign-r2.php`, `lib/r2.php`; `R2_*`; post-commit `r2DeleteObject` / `r2DeleteBatch` |
-| [../04-media.md](../04-media.md) | Title “Cloudinary Pipeline”; **entire Part 3** agent spec | Parts **1–2** unchanged; Part 3 = pointer to this pack [`03`](03-php-r2-pipeline.md)–[`07`](07-verification.md) |
+| [../00-architecture.md](../00-architecture.md) | Guardrail #1 signed POST to `api.cloudinary.com`; guardrail #2 transform URLs / eco video / `so_0`; tree `sign-cloudinary.php`, `lib/cloudinary.php`; env `CLOUDINARY_*`; upload flow diagram | Presigned **PUT** to `*.r2.cloudflarestorage.com`; public **GET** via `R2_PUBLIC_BASE_URL` (Phase 1 `pub-….r2.dev`, Phase 2 `media.{domain}`); `sign-r2.php`, `lib/r2.php`; `R2_*`; 10 GB ledger gate [10-admin-storage-quota.md](10-admin-storage-quota.md); post-commit `r2DeleteObject` / `r2DeleteBatch` |
+| [../04-media.md](../04-media.md) | Title “Cloudinary Pipeline”; **entire Part 3** agent spec | Parts **1–2** unchanged; Part 3 = pointer to this pack [`03`](03-php-r2-pipeline.md)–[`10`](10-admin-storage-quota.md) |
 | [../00-implementation-waves-php.md](../00-implementation-waves-php.md) | IMP-05/08/09/12A Cloudinary deliverables and checklists | `lib/r2.php`, `sign-r2.php`, PUT upload JS, `r2PublicUrl`, delete batch chunk 100 |
 | [../05-admin-events.md](../05-admin-events.md) | Cloudinary slots, sign endpoint name | R2 keys with extensions; `sign-r2.php`; optional `r2HeadObject` on save |
 | [../07-resources.md](../07-resources.md) | `pg_1`, `/image/upload` PDF, `fl_attachment` | PDF `Content-Disposition` on PUT; cover image upload; `r2PublicUrl` |
@@ -36,11 +36,12 @@ When editing **root** `plans/*.md`, use this table so guardrails, IMP waves, and
 
 1. **No upload bytes through PHP/IIS** — admin **PUT**s to presigned R2 URL (`sign-r2.php` only signs).
 2. **Original bytes only** — `r2PublicUrl($key)`; no app/edge compression or crop; church compresses offline ([09-original-bytes-policy.md](09-original-bytes-policy.md), [04-admin-upload-and-warnings.md](04-admin-upload-and-warnings.md)).
-3. **Custom domain for reads** — edge cache; unlimited R2 egress still applies at origin.
-4. **S3 API endpoint for writes/deletes** — SigV4 from PHP (`lib/r2.php`).
-5. **Immutable ULID keys** + `Cache-Control: immutable` on PUT — no purge workflow.
-6. **Object keys include extension** — [02-object-keys-and-mysql.md](02-object-keys-and-mysql.md).
-7. **Post-commit delete** — MySQL first, then `r2Delete*` in `try/catch` (unchanged pattern, new API).
+3. **Public read URL** — Phase 1: `pub-….r2.dev` (no GoDaddy DNS change); Phase 2: custom domain `media.{domain}` for edge cache; unlimited R2 egress at origin.
+4. **10 GB admin gate** — ledger-driven presign stop + typed billing override — [10-admin-storage-quota.md](10-admin-storage-quota.md).
+5. **S3 API endpoint for writes/deletes** — SigV4 from PHP (`lib/r2.php`).
+6. **Immutable ULID keys** + `Cache-Control: immutable` on PUT — no purge workflow.
+7. **Object keys include extension** — [02-object-keys-and-mysql.md](02-object-keys-and-mysql.md).
+8. **Post-commit delete** — MySQL first, then `r2Delete*` in `try/catch` (unchanged pattern, new API).
 
 **Optional later:** Cloudflare Worker in front of R2 — not required for v2.
 

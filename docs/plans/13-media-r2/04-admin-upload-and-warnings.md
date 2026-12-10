@@ -10,6 +10,19 @@ Files: [`public/assets/js/admin-upload.js`](../../public/assets/js/admin-upload.
 
 ---
 
+## Bucket quota (10 GB free tier)
+
+Separate from the per-slot matrix below. Whole-bucket cap: [10-admin-storage-quota.md](10-admin-storage-quota.md).
+
+- **Below 80% used:** uploads normal; optional storage line on media admin.
+- **80–94%:** amber header banner only; uploads normal.
+- **95–99%:** red banner + checkbox per upload: *I understand we are almost at the 10 GB free limit and further uploads may be blocked.*
+- **At cap or file would exceed cap:** upload disabled until delete or **billing override** — admin must check *I accept possible Cloudflare charges beyond the free tier* and type exactly: **`I am overriding this and I am willing to pay`**
+
+Slot layers 1–3 still apply on every upload.
+
+---
+
 ## Per-slot budget matrix
 
 | `slotType` | Allowed MIME | Target (green) | Amber (confirm checkbox) | Hard block |
@@ -64,8 +77,10 @@ Inline readout: `Ready: sunday-hero.jpg | 1920x1080 | 284 KB`
 ## Browser upload flow (PUT, not FormData)
 
 ```javascript
-// 1. POST /api/admin/sign-r2.php with presetKey, slotType, contentType, fileSize, filename
-// 2. PUT raw File to uploadUrl
+// 1. GET /api/admin/r2-usage.php — tier UI / block (see step 10)
+// 2. POST /api/admin/sign-r2.php with presetKey, slotType, contentType, fileSize, filename,
+//    billingOverride, billingOverridePhrase (when over quota)
+// 3. PUT raw File to uploadUrl
 const xhr = new XMLHttpRequest();
 xhr.open('PUT', signData.uploadUrl, true);
 Object.entries(signData.requiredHeaders).forEach(([k, v]) => {

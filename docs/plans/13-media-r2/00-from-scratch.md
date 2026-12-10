@@ -4,6 +4,8 @@
 
 Use this checklist **before** writing PHP or uploading church media. Assumes **no buckets, no R2 tokens, no `R2_*` env** yet.
 
+**Hosting:** GoDaddy registration and Plesk for `lovefeast.in` stay as-is. R2 is separate object storage on Cloudflare.
+
 ---
 
 ## 1. Cloudflare account
@@ -12,17 +14,20 @@ Use this checklist **before** writing PHP or uploading church media. Assumes **n
 2. Add a **payment method** (Billing) — required to enable R2 even if usage stays on the free tier.
 3. Open **R2** in the dashboard; confirm the product is available for your account.
 
+Card on file does **not** mean unlimited uploads — admin blocks presigns at 10 GB unless override ([10-admin-storage-quota.md](10-admin-storage-quota.md)).
+
 ---
 
-## 2. Domain on Cloudflare
+## 2. Phased public URL (GoDaddy / Plesk unchanged)
 
-Public delivery uses a **custom domain** on the bucket (e.g. `media.lovefeast.in`).
+| Phase | GoDaddy / Plesk | Cloudflare / R2 | `R2_PUBLIC_BASE_URL` |
+|-------|-----------------|-----------------|------------------------|
+| **1 — Bootstrap** | **No** DNS or nameserver changes | Account, bucket, CORS, token; bucket **Public Development URL** (`pub-….r2.dev`) | `https://pub-….r2.dev` |
+| **2 — Media route** | Site still on Plesk; registrar may stay GoDaddy | Add zone `lovefeast.in` on Cloudflare; replicate `@` / `www` **A → Plesk IP (DNS only / grey cloud)**; R2 custom domain `media.lovefeast.in` | `https://media.lovefeast.in` |
 
-1. Add zone **lovefeast.in** (or your production domain) if not already on Cloudflare.
-2. Point registrar nameservers to Cloudflare per their wizard.
-3. Wait until the zone is **Active**.
+Phase 1 is valid for production until you run Phase 2. Object keys and MySQL unchanged when switching — update `R2_PUBLIC_BASE_URL` only.
 
-Without this step you cannot attach `media.*` to R2 for edge caching.
+Details: [01-dashboard-and-env.md](01-dashboard-and-env.md) §2a / §2b.
 
 ---
 
@@ -39,19 +44,20 @@ Separate buckets reduce risk of deleting prod objects from a dev experiment.
 
 ---
 
-## 4. Custom domain + caching
+## 4. Public read URL + caching
 
-1. Bucket → **Settings → Custom Domains** → connect `media.lovefeast.in` (DNS record provisioned by Cloudflare).
-2. Site-wide **Caching → Smart Tiered Cache** — enable for better edge hit ratio on media URLs (caches **unchanged** object bytes).
+**Phase 1:** Skip custom domain. Enable public access on bucket → copy **Public Development URL** → set `R2_PUBLIC_BASE_URL`. See [01-dashboard-and-env.md](01-dashboard-and-env.md) §2a.
 
-3. **Original-bytes policy (required):** On the zone, set **Polish**, **Mirage**, and **Image Resizing** to **Off**. Do not attach image-transform Workers to `media.*`. Full checklist: [09-original-bytes-policy.md](09-original-bytes-policy.md).
+**Phase 2 only:**
+
+1. Bucket → **Settings → Custom Domains** → connect `media.lovefeast.in` (zone **Active** on Cloudflare).
+2. **Caching → Smart Tiered Cache** — enable for edge hits on unchanged bytes.
+3. **Polish**, **Mirage**, **Image Resizing** → **Off** on `media.*` ([09-original-bytes-policy.md](09-original-bytes-policy.md)).
 
 Remember:
 
-- Visitors load: `https://media.lovefeast.in/{objectKey}`
+- Visitors load: `{R2_PUBLIC_BASE_URL}/{objectKey}`
 - Uploads sign against: `https://{ACCOUNT_ID}.r2.cloudflarestorage.com/{bucket}/{key}`
-
-Details: [01-dashboard-and-env.md](01-dashboard-and-env.md).
 
 ---
 
@@ -76,7 +82,10 @@ define('R2_ACCOUNT_ID', '...');
 define('R2_ACCESS_KEY_ID', '...');
 define('R2_SECRET_ACCESS_KEY', '...');
 define('R2_BUCKET', 'lovefeast-media');
-define('R2_PUBLIC_BASE_URL', 'https://media.lovefeast.in');
+// Phase 1:
+define('R2_PUBLIC_BASE_URL', 'https://pub-xxxxxxxx.r2.dev');
+// Phase 2 (replace when custom domain live):
+// define('R2_PUBLIC_BASE_URL', 'https://media.lovefeast.in');
 define('R2_KEY_PREFIX', 'lovefeast');
 ```
 
@@ -89,8 +98,8 @@ Run locally with admin login:
 1. `POST /api/admin/sign-r2.php` with CSRF — valid `presetKey`, `slotType`, `contentType`, `fileSize`.
 2. Receive `uploadUrl` + `requiredHeaders`.
 3. Browser or curl **PUT** a tiny JPEG to `uploadUrl` with exact headers.
-4. Open `publicUrl` in a tab — file displays.
-5. Optional: second request checks `cf-cache-status` on custom domain.
+4. Open `publicUrl` in a tab — file displays (works for **either** `r2.dev` or `media.` base).
+5. Phase 2 optional: check `cf-cache-status` on custom domain.
 
 If step 7 fails before code ships, stop at step 6 and proceed to [03-php-r2-pipeline.md](03-php-r2-pipeline.md) IMP.
 
@@ -100,7 +109,7 @@ If step 7 fails before code ships, stop at step 6 and proceed to [03-php-r2-pipe
 
 | You are | Next doc |
 |---------|----------|
-| Operator (dashboard only) | [01-dashboard-and-env.md](01-dashboard-and-env.md) reference |
+| Operator (dashboard only) | [01-dashboard-and-env.md](01-dashboard-and-env.md) |
 | Developer | [06-file-touchpoints-and-waves.md](06-file-touchpoints-and-waves.md) Waves 3–5 |
 | Greenfield (no legacy Cloudinary media) | **Skip** Wave 2 migration in README rollout table |
 

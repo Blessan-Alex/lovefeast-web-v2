@@ -94,7 +94,7 @@
 | 5 | `open_basedir` | PHP can `require` `private/` and `lib/` (adjust path or layout if not) |
 | 6 | Resend | **One** registration test email from Plesk |
 | 7 | Brevo | **One** invite test from Plesk (**587** or API — document which works) |
-| 8 | R2 | Admin presigned PUT + one public GET on `R2_PUBLIC_BASE_URL` (see [`plans/13-media-r2/00-from-scratch.md`](13-media-r2/00-from-scratch.md)) |
+| 8 | R2 | Admin presigned PUT + one public GET on `R2_PUBLIC_BASE_URL` (see [`13-media-r2/00-from-scratch.md`](13-media-r2/00-from-scratch.md)) |
 | 9 | Admin login | Matching `ADMIN_USERNAME` + password on canonical domain; rate-limited failures |
 | 10 | Session revocation | `auth_sig`; changing `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, or `AUTH_SECRET` ends sessions; hash never in `httpdocs` |
 | 11 | Canonical URL | `www` → **301** if applicable; SEO uses one host |

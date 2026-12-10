@@ -12,7 +12,7 @@ Security order matches [../04-media.md](../04-media.md) and [../../best-practice
 
 ---
 
-## `lib/r2.php` — five functions
+## `lib/r2.php` — core functions
 
 | Function | Operation | Details |
 |----------|-----------|---------|
@@ -21,6 +21,9 @@ Security order matches [../04-media.md](../04-media.md) and [../../best-practice
 | `r2HeadObject(string $key): ?array` | HEAD | Optional on save: verify object exists; read `Content-Length`, `Content-Type` vs slot cap |
 | `r2DeleteObject(string $key): bool` | DELETE | Signed DELETE via cURL; `CURLOPT_CONNECTTIMEOUT => 5`, `CURLOPT_TIMEOUT => 15` |
 | `r2DeleteBatch(array $keys): bool` | DeleteObjects | `POST /{bucket}?delete` with XML body; **Content-MD5** base64 header; chunk **100** keys; call `session_write_close()` before long runs |
+| `r2StorageLedgerRead(): array` | Quota | Read `private/cache/r2-storage-ledger.json` — [10-admin-storage-quota.md](10-admin-storage-quota.md) |
+| `r2StorageLedgerAdd(int $delta): void` | Quota | Adjust `usedBytes` after save (+) or delete (−) |
+| `r2StorageWouldExceed(int $fileSize): bool` | Quota | True when ledger + `fileSize` > `R2_FREE_STORAGE_BYTES` |
 
 ---
 
@@ -49,7 +52,9 @@ Public URL on custom domain then triggers native download.
   "slotType": "hero_image|hero_video|poster|gallery|og|pdf|pdf_cover",
   "contentType": "image/jpeg",
   "fileSize": 312000,
-  "filename": "sunday-tract.pdf"
+  "filename": "sunday-tract.pdf",
+  "billingOverride": false,
+  "billingOverridePhrase": ""
 }
 ```
 
@@ -57,6 +62,7 @@ Public URL on custom domain then triggers native download.
    - Whitelist `presetKey`
    - `contentType` matches `slotType` allowlist (PDF only on `resources`)
    - `fileSize <= slotHardLimitBytes` → else **400** before signing
+   - **Bucket quota** ([10-admin-storage-quota.md](10-admin-storage-quota.md)): if `r2StorageWouldExceed($fileSize)` → **400** `storage_quota_exceeded` unless `billingOverride === true` and `billingOverridePhrase` equals `R2_BILLING_OVERRIDE_PHRASE` exactly (`I am overriding this and I am willing to pay`); else **400** `billing_override_invalid`
 
 6. Generate ULID key `{R2_KEY_PREFIX}/{presetKey}/{ulid}.{ext}`, presign PUT (~5 min TTL).
 
@@ -66,7 +72,7 @@ Public URL on custom domain then triggers native download.
 {
   "uploadUrl": "https://{account}.r2.cloudflarestorage.com/...",
   "objectKey": "lovefeast/events/01J9X4K2....jpg",
-  "publicUrl": "https://media.lovefeast.in/lovefeast/events/01J9X4K2....jpg",
+  "publicUrl": "{R2_PUBLIC_BASE_URL}/lovefeast/events/01J9X4K2....jpg",
   "requiredHeaders": {
     "Content-Type": "image/jpeg",
     "Cache-Control": "public, max-age=31536000, immutable"
@@ -87,7 +93,9 @@ Keep transaction pattern from Cloudinary era:
 1. Validate key against regex in [02-object-keys-and-mysql.md](02-object-keys-and-mysql.md)
 2. Optional `r2HeadObject($key)` before commit
 3. Commit MySQL → `cacheBust(...)`
-4. Post-commit `try/catch`: `r2DeleteObject($oldKey)` or `r2DeleteBatch($oldKeys)`
+4. Post-commit `try/catch`: `r2DeleteObject($oldKey)` or `r2DeleteBatch($oldKeys)`; then `r2StorageLedgerAdd(-$bytes)` per removed object ([10-admin-storage-quota.md](10-admin-storage-quota.md))
+
+On successful new key after first save of an upload: `r2StorageLedgerAdd(+$fileSize)`.
 
 Event delete: remove event-scoped `media_assets` rows and delete R2 objects after commit.
 

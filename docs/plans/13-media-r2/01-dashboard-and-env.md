@@ -19,14 +19,32 @@ Prefix-only is acceptable if ops discipline is strong; separate buckets are safe
 
 ---
 
-## 2. Custom domain (public read)
+## 2. Public read URL (pick one)
 
-1. **R2 → Bucket → Settings → Custom Domains** — connect e.g. `media.lovefeast.in` (domain DNS must be on Cloudflare).
-2. Public delivery URL pattern: `https://media.yourdomain.com/{objectKey}` (no trailing slash on base constant).
-3. **Caching → Smart Tiered Cache** — enable to maximize edge hit ratio (serves stored bytes as-is; see [09-original-bytes-policy.md](09-original-bytes-policy.md)).
-4. Zone **Speed / Image** — **Polish Off**, **Mirage Off**, **Image Resizing Off** on the media hostname. R2 is storage only, not a transform CDN.
+Uploads always use `https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com/{bucket}/{key}` for presigned **PUT**. Public **GET** uses `R2_PUBLIC_BASE_URL` only.
 
-**Do not** use the custom domain host for presigned `PUT` URLs — signing targets:
+### 2a Phase 1 — `pub-….r2.dev` (no GoDaddy DNS change)
+
+Use when `lovefeast.in` DNS stays on GoDaddy and you have **not** moved the zone to Cloudflare.
+
+1. **R2 → Bucket → Settings → Public access** — allow public access per Cloudflare UI (Public Development URL).
+2. Copy the **Public Development URL** (e.g. `https://pub-xxxxxxxx.r2.dev`).
+3. Set `R2_PUBLIC_BASE_URL` to that value (no trailing slash).
+4. CORS (§4) unchanged — origins are still `https://lovefeast.in`, not the `r2.dev` host.
+
+URLs are not on `lovefeast.in` until Phase 2; acceptable for bootstrap.
+
+### 2b Phase 2 — `media.lovefeast.in` (custom domain)
+
+Requires **lovefeast.in** zone **Active** on Cloudflare (registrar may remain GoDaddy).
+
+1. **R2 → Bucket → Settings → Custom Domains** — connect `media.lovefeast.in` (DNS record provisioned by Cloudflare).
+2. In Cloudflare DNS: keep **`@` and `www` A records → Plesk IP**, **DNS only** (grey cloud) so the PHP site stays on GoDaddy hosting.
+3. Public pattern: `https://media.yourdomain.com/{objectKey}`.
+4. **Caching → Smart Tiered Cache** — enable ([09-original-bytes-policy.md](09-original-bytes-policy.md)).
+5. Zone **Speed / Image** — **Polish Off**, **Mirage Off**, **Image Resizing Off** on the media hostname.
+
+**Do not** presign `PUT` against the custom domain — signing targets:
 
 `https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com/{R2_BUCKET}/{key}`
 
@@ -82,19 +100,24 @@ define('R2_ACCOUNT_ID', 'your_32_char_account_id');
 define('R2_ACCESS_KEY_ID', 'your_r2_access_key_id');
 define('R2_SECRET_ACCESS_KEY', 'your_r2_secret_access_key');
 define('R2_BUCKET', 'lovefeast-media');
-define('R2_PUBLIC_BASE_URL', 'https://media.lovefeast.in'); // no trailing slash
+// Phase 1 (GoDaddy DNS unchanged):
+define('R2_PUBLIC_BASE_URL', 'https://pub-xxxxxxxx.r2.dev');
+// Phase 2:
+// define('R2_PUBLIC_BASE_URL', 'https://media.lovefeast.in'); // no trailing slash
 define('R2_KEY_PREFIX', 'lovefeast'); // use lovefeast-dev in dev
+define('R2_FREE_STORAGE_BYTES', 10737418240);
+define('R2_BILLING_OVERRIDE_PHRASE', 'I am overriding this and I am willing to pay');
 ```
 
 **IMP wave:** mirror names in [`.env.example`](../../.env.example) as documentation keys only (no secrets).
 
 ---
 
-## 6. Billing reminder
+## 6. Billing and admin gate
 
-- Free tier: 10 GB-month storage, 1M Class A, 10M Class B, unlimited egress.
+- Free tier: 10 GB-month storage, 1M Class A, 10M Class B, unlimited egress ([README.md](README.md)).
 - Payment method required on Cloudflare account to enable R2.
-- Monitor storage growth; over-tier is pay-as-you-go (see [README.md](README.md)).
+- **App policy:** presigns **stop at 10 GB** unless admin uses typed billing override — [10-admin-storage-quota.md](10-admin-storage-quota.md). Card on file ≠ unlimited uploads.
 
 ---
 

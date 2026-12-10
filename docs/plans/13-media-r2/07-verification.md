@@ -34,9 +34,25 @@ Chain with existing IMP-08B media.js / hero partial checks where still valid.
 | 1 | `sign-r2.php` GET | **405** |
 | 2 | Unauthenticated POST | **401** JSON |
 | 3 | Missing CSRF | **403** |
-| 4 | Invalid `presetKey`, wrong MIME, `fileSize` over cap | **400** before presign |
-| 5 | PUT with wrong `Content-Type` vs signed headers | R2 **403** SignatureDoesNotMatch |
-| 6 | Successful upload | No bytes in PHP `$_FILES` on save routes |
+| 4 | Invalid `presetKey`, wrong MIME, `fileSize` over slot cap | **400** before presign |
+| 5 | Ledger at/over cap, no billing override | **400** `storage_quota_exceeded` |
+| 6 | Override with wrong phrase | **400** `billing_override_invalid` |
+| 7 | Override with exact phrase `I am overriding this and I am willing to pay` | Presign succeeds; `error_log` audit |
+| 8 | PUT with wrong `Content-Type` vs signed headers | R2 **403** SignatureDoesNotMatch |
+| 9 | Successful upload | No bytes in PHP `$_FILES` on save routes |
+
+---
+
+## R2 storage quota — 10 GB ledger and override ([10-admin-storage-quota.md](10-admin-storage-quota.md))
+
+| # | Check | Expected |
+|---|--------|----------|
+| 1 | `GET /api/admin/r2-usage.php` unauthenticated | **401** |
+| 2 | New object committed after PUT | Ledger `usedBytes` increases |
+| 3 | Object deleted post-commit | Ledger decreases |
+| 4 | Usage ~95% | Red banner + checkbox; small file still presigns |
+| 5 | Usage ≥ 100%, sign without override | **400**; UI upload disabled |
+| 6 | Over quota, public page | Existing `r2PublicUrl` assets still load |
 
 ---
 
@@ -53,7 +69,7 @@ Chain with existing IMP-08B media.js / hero partial checks where still valid.
 
 | # | Check |
 |---|--------|
-| 9 | Object serves from `https://media.{domain}/...` with `Cache-Control: public, max-age=31536000, immutable` |
+| 9 | Object serves from `{R2_PUBLIC_BASE_URL}/...` with `Cache-Control: public, max-age=31536000, immutable` |
 | 10 | Second request shows Cloudflare cache hit (`cf-cache-status: HIT` on edge) when applicable |
 | 11 | Tract PDF triggers download via stored `Content-Disposition` (cross-origin OK) |
 

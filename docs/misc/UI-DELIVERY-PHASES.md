@@ -82,7 +82,7 @@ Provide to implementers:
 | Canonical domain | `https://lovefeast.in` in mocks and links |
 | Component list | Map frames → existing PHP templates (do not invent new IA without audit) |
 | **Design tokens** | Deliver or update [`design/design-settings.json`](design/design-settings.json) — light/dark palettes, type, radii; map Figma variables to keys in [`best-practices/10-php-ui.md`](best-practices/10-php-ui.md) §3 |
-| Media | R2 IMP pack [`plans/13-media-r2/README.md`](plans/13-media-r2/README.md); mark slots as R2-backed; list `slot_key` / page if known |
+| Media | R2 IMP pack [`13-media-r2/README.md`](../plans/13-media-r2/README.md); mark slots as R2-backed; list `slot_key` / page if known |
 
 **Do not** change API paths (including `POST /api/admin/login.php` and login field `name`s), or registration field names in design-only passes.
 

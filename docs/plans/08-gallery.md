@@ -1,0 +1,3 @@
+# Love Feast v2 — Gallery & Albums (PHP)
+
+**OBSOLETE (2026-12-02).** The site-wide gallery engine is retired. Canonical spec: [`09-activities.md`](09-activities.md) — public **`/activities`** hub and **`/activities/{slug}`** ministry pages (hero + scoped media grid). Do **not** implement IMP-11/12A/12B gallery artifacts (`public/gallery.php`, `gallery_albums`, cross-album featured tabs). Legacy **`/gallery`** → **`/activities`** (301). Pre-retirement text is in git history only.

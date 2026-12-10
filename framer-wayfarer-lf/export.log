@@ -1,0 +1,284 @@
+[17:57:47] [info] Source   : [4mhttps://renewed-party-523768.framer.app/[24m
+[17:57:47] [info] Output   : [38;2;250;178;131mC:\Users\blaze\Downloads\lovefeast-web-v2\framer-wayfarer-lf[39m
+[17:57:47] [info] Platform : [38;2;250;178;131mFramer[39m
+[17:57:47] [info] DPR      : [38;2;250;178;131m1[39m
+[17:57:47] [info] Subpages : [38;2;127;216;143menabled[39m
+[17:57:47] [log] Output directory structure created
+[17:57:47] [log] Fetching SSR HTML from https://renewed-party-523768.framer.app/
+[17:57:48] [ok] SSR HTML fetched (285.4 KB)
+[17:57:48] [log] Launching headless Chromium...
+[17:57:48] [ok] Chromium launched
+[17:57:48] [log] Stealth hardening applied (Chrome 158.0.8127.108)
+[17:57:48] [log] Viewport set to 1440x900 at 1x DPR
+[17:57:48] [log] Blocking 8 tracking domains:
+[17:57:48] [log]   - sentry.io
+[17:57:48] [log]   - www.googletagmanager.com
+[17:57:48] [log]   - connect.facebook.net
+[17:57:48] [log]   - stats.g.doubleclick.net
+[17:57:48] [log]   - google-analytics.com
+[17:57:48] [log]   - events.framer.com
+[17:57:48] [log]   - api.framer.com
+[17:57:48] [log]   - collect.frameranalytics.com
+[17:57:48] [log] Network interception enabled
+[17:57:48] [info] Navigating to https://renewed-party-523768.framer.app/
+[17:57:48] [ok] Document loaded; waiting for page content and resources
+[17:57:48] [log] Intercepted 0 resources, blocked 0 tracking requests, skipped 0 platform assets
+[17:57:48] [log] Checking DOM-based platform detection...
+[17:57:49] [log] Hydration content found: #main
+[17:57:57] [log] Waiting for font layout and response bodies
+[17:57:57] [log] Resources settled
+[17:57:57] [log] Captured HTML and CSSOM (308.9 KB)
+[17:57:57] [ok] Captured 403 network resources total
+[17:57:57] [log]   CSS: 2 | JS: 367 | Images: 19 | Fonts: 6
+[17:57:57] [log] Scanning page for internal links...
+[17:57:57] [log] Found 14 sub-page links on the home page
+[17:57:57] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities
+[17:57:58] [log] Hydration content found: #main
+[17:58:03] [log] Waiting for font layout and response bodies
+[17:58:03] [log] Resources settled
+[17:58:03] [log]   Sub-page fetched: 216.6 KB
+[17:58:03] [log]   Saved: subpages/activities.html
+[17:58:03] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips
+[17:58:04] [log] Hydration content found: #main
+[17:58:15] [log] Network idle timeout reached (continuing anyway)
+[17:58:15] [log] Waiting for font layout and response bodies
+[17:58:15] [log] Resources settled
+[17:58:15] [log]   Sub-page fetched: 295.1 KB
+[17:58:15] [log]   Saved: subpages/trips.html
+[17:58:15] [log]   Discovered 12 new link(s) on trips
+[17:58:15] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/about
+[17:58:16] [log] Hydration content found: #main
+[17:58:28] [log] Network idle timeout reached (continuing anyway)
+[17:58:28] [log] Waiting for font layout and response bodies
+[17:58:28] [log] Resources settled
+[17:58:28] [log]   Sub-page fetched: 252.4 KB
+[17:58:28] [log]   Saved: subpages/about.html
+[17:58:28] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/journal
+[17:58:29] [log] Hydration content found: #main
+[17:58:40] [log] Network idle timeout reached (continuing anyway)
+[17:58:40] [log] Waiting for font layout and response bodies
+[17:58:40] [log] Resources settled
+[17:58:40] [log]   Sub-page fetched: 231.6 KB
+[17:58:40] [log]   Saved: subpages/journal.html
+[17:58:40] [log]   Discovered 6 new link(s) on journal
+[17:58:40] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/contact
+[17:58:42] [log] Hydration content found: #main
+[17:58:53] [log] Network idle timeout reached (continuing anyway)
+[17:58:53] [log] Waiting for font layout and response bodies
+[17:58:53] [log] Resources settled
+[17:58:53] [log]   Sub-page fetched: 217.3 KB
+[17:58:53] [log]   Saved: subpages/contact.html
+[17:58:53] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities/italy
+[17:58:55] [log] Hydration content found: #main
+[17:59:06] [log] Network idle timeout reached (continuing anyway)
+[17:59:06] [log] Waiting for font layout and response bodies
+[17:59:06] [log] Resources settled
+[17:59:06] [log]   Sub-page fetched: 249.3 KB
+[17:59:06] [log]   Saved: subpages/activities_italy.html
+[17:59:06] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities/japan
+[17:59:07] [log] Hydration content found: #main
+[17:59:19] [log] Network idle timeout reached (continuing anyway)
+[17:59:19] [log] Waiting for font layout and response bodies
+[17:59:19] [log] Resources settled
+[17:59:19] [log]   Sub-page fetched: 249.2 KB
+[17:59:19] [log]   Saved: subpages/activities_japan.html
+[17:59:19] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities/patagonia
+[17:59:20] [log] Hydration content found: #main
+[17:59:31] [log] Network idle timeout reached (continuing anyway)
+[17:59:31] [log] Waiting for font layout and response bodies
+[17:59:31] [log] Resources settled
+[17:59:31] [log]   Sub-page fetched: 244.2 KB
+[17:59:31] [log]   Saved: subpages/activities_patagonia.html
+[17:59:31] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities/morocco
+[17:59:33] [log] Hydration content found: #main
+[17:59:44] [log] Network idle timeout reached (continuing anyway)
+[17:59:44] [log] Waiting for font layout and response bodies
+[17:59:44] [log] Resources settled
+[17:59:44] [log]   Sub-page fetched: 243.9 KB
+[17:59:44] [log]   Saved: subpages/activities_morocco.html
+[17:59:44] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities/greece
+[17:59:45] [log] Hydration content found: #main
+[17:59:56] [log] Network idle timeout reached (continuing anyway)
+[17:59:56] [log] Waiting for font layout and response bodies
+[17:59:56] [log] Resources settled
+[17:59:56] [log]   Sub-page fetched: 244.1 KB
+[17:59:56] [log]   Saved: subpages/activities_greece.html
+[17:59:56] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities/tanzania
+[17:59:57] [log] Hydration content found: #main
+[18:00:09] [log] Network idle timeout reached (continuing anyway)
+[18:00:09] [log] Waiting for font layout and response bodies
+[18:00:09] [log] Resources settled
+[18:00:09] [log]   Sub-page fetched: 248.9 KB
+[18:00:09] [log]   Saved: subpages/activities_tanzania.html
+[18:00:09] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities/potter-s-inn
+[18:00:10] [log] Hydration content found: #main
+[18:00:21] [log] Network idle timeout reached (continuing anyway)
+[18:00:21] [log] Waiting for font layout and response bodies
+[18:00:21] [log] Resources settled
+[18:00:21] [log]   Sub-page fetched: 235.1 KB
+[18:00:21] [log]   Saved: subpages/activities_potter-s-inn.html
+[18:00:21] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/privacy
+[18:00:22] [log] Hydration content found: #main
+[18:00:33] [log] Network idle timeout reached (continuing anyway)
+[18:00:33] [log] Waiting for font layout and response bodies
+[18:00:33] [log] Resources settled
+[18:00:33] [log]   Sub-page fetched: 187.3 KB
+[18:00:33] [log]   Saved: subpages/privacy.html
+[18:00:33] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/terms
+[18:00:34] [log] Hydration content found: #main
+[18:00:45] [log] Network idle timeout reached (continuing anyway)
+[18:00:45] [log] Waiting for font layout and response bodies
+[18:00:45] [log] Resources settled
+[18:00:45] [log]   Sub-page fetched: 187.3 KB
+[18:00:45] [log]   Saved: subpages/terms.html
+[18:00:45] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/amalfi-coast-by-foot-and-ferry
+[18:00:47] [log] Hydration content found: #main
+[18:00:58] [log] Network idle timeout reached (continuing anyway)
+[18:00:58] [log] Waiting for font layout and response bodies
+[18:00:58] [log] Resources settled
+[18:00:58] [log]   Sub-page fetched: 266.1 KB
+[18:00:58] [log]   Saved: subpages/trips_amalfi-coast-by-foot-and-ferry.html
+[18:00:58] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/tuscany-table
+[18:01:00] [log] Hydration content found: #main
+[18:01:11] [log] Network idle timeout reached (continuing anyway)
+[18:01:11] [log] Waiting for font layout and response bodies
+[18:01:11] [log] Resources settled
+[18:01:11] [log]   Sub-page fetched: 266.2 KB
+[18:01:11] [log]   Saved: subpages/trips_tuscany-table.html
+[18:01:11] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/kyoto-to-tokyo
+[18:01:13] [log] Hydration content found: #main
+[18:01:24] [log] Network idle timeout reached (continuing anyway)
+[18:01:24] [log] Waiting for font layout and response bodies
+[18:01:24] [log] Resources settled
+[18:01:24] [log]   Sub-page fetched: 265.9 KB
+[18:01:24] [log]   Saved: subpages/trips_kyoto-to-tokyo.html
+[18:01:24] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/patagonia-w-trek
+[18:01:25] [log] Hydration content found: #main
+[18:01:36] [log] Network idle timeout reached (continuing anyway)
+[18:01:36] [log] Waiting for font layout and response bodies
+[18:01:36] [log] Resources settled
+[18:01:37] [log]   Sub-page fetched: 266.1 KB
+[18:01:37] [log]   Saved: subpages/trips_patagonia-w-trek.html
+[18:01:37] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/morocco-marrakech-atlas-sahara
+[18:01:38] [log] Hydration content found: #main
+[18:01:49] [log] Network idle timeout reached (continuing anyway)
+[18:01:49] [log] Waiting for font layout and response bodies
+[18:01:49] [log] Resources settled
+[18:01:49] [log]   Sub-page fetched: 265.9 KB
+[18:01:49] [log]   Saved: subpages/trips_morocco-marrakech-atlas-sahara.html
+[18:01:49] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/cyclades-island-hopping
+[18:01:50] [log] Hydration content found: #main
+[18:02:01] [log] Network idle timeout reached (continuing anyway)
+[18:02:01] [log] Waiting for font layout and response bodies
+[18:02:01] [log] Resources settled
+[18:02:01] [log]   Sub-page fetched: 265.6 KB
+[18:02:01] [log]   Saved: subpages/trips_cyclades-island-hopping.html
+[18:02:01] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/serengeti-and-ngorongoro-safari
+[18:02:02] [log] Hydration content found: #main
+[18:02:14] [log] Network idle timeout reached (continuing anyway)
+[18:02:14] [log] Waiting for font layout and response bodies
+[18:02:14] [log] Resources settled
+[18:02:14] [log]   Sub-page fetched: 265.0 KB
+[18:02:14] [log]   Saved: subpages/trips_serengeti-and-ngorongoro-safari.html
+[18:02:14] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/iceland-ring-road
+[18:02:15] [log] Hydration content found: #main
+[18:02:26] [log] Network idle timeout reached (continuing anyway)
+[18:02:26] [log] Waiting for font layout and response bodies
+[18:02:26] [log] Resources settled
+[18:02:26] [log]   Sub-page fetched: 265.2 KB
+[18:02:26] [log]   Saved: subpages/trips_iceland-ring-road.html
+[18:02:26] [log]   Discovered 1 new link(s) on trips_iceland-ring-road
+[18:02:26] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/peru-inca-trail
+[18:02:27] [log] Hydration content found: #main
+[18:02:39] [log] Network idle timeout reached (continuing anyway)
+[18:02:39] [log] Waiting for font layout and response bodies
+[18:02:39] [log] Resources settled
+[18:02:39] [log]   Sub-page fetched: 264.6 KB
+[18:02:39] [log]   Saved: subpages/trips_peru-inca-trail.html
+[18:02:39] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/nakasendo-walk
+[18:02:40] [log] Hydration content found: #main
+[18:02:51] [log] Network idle timeout reached (continuing anyway)
+[18:02:51] [log] Waiting for font layout and response bodies
+[18:02:51] [log] Resources settled
+[18:02:51] [log]   Sub-page fetched: 265.8 KB
+[18:02:51] [log]   Saved: subpages/trips_nakasendo-walk.html
+[18:02:51] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/zanzibar-slow-week
+[18:02:53] [log] Hydration content found: #main
+[18:03:04] [log] Network idle timeout reached (continuing anyway)
+[18:03:04] [log] Waiting for font layout and response bodies
+[18:03:04] [log] Resources settled
+[18:03:04] [log]   Sub-page fetched: 264.2 KB
+[18:03:04] [log]   Saved: subpages/trips_zanzibar-slow-week.html
+[18:03:04] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/trips/northern-lights-long-weekend
+[18:03:06] [log] Hydration content found: #main
+[18:03:17] [log] Network idle timeout reached (continuing anyway)
+[18:03:17] [log] Waiting for font layout and response bodies
+[18:03:17] [log] Resources settled
+[18:03:17] [log]   Sub-page fetched: 263.6 KB
+[18:03:17] [log]   Saved: subpages/trips_northern-lights-long-weekend.html
+[18:03:17] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/journal/small-group-or-tailor-made
+[18:03:18] [log] Hydration content found: #main
+[18:03:29] [log] Network idle timeout reached (continuing anyway)
+[18:03:29] [log] Waiting for font layout and response bodies
+[18:03:29] [log] Resources settled
+[18:03:29] [log]   Sub-page fetched: 229.6 KB
+[18:03:29] [log]   Saved: subpages/journal_small-group-or-tailor-made.html
+[18:03:29] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/journal/best-time-to-visit-japan
+[18:03:30] [log] Hydration content found: #main
+[18:03:41] [log] Network idle timeout reached (continuing anyway)
+[18:03:41] [log] Waiting for font layout and response bodies
+[18:03:41] [log] Resources settled
+[18:03:41] [log]   Sub-page fetched: 225.0 KB
+[18:03:41] [log]   Saved: subpages/journal_best-time-to-visit-japan.html
+[18:03:41] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/journal/what-a-safari-day-looks-like
+[18:03:43] [log] Hydration content found: #main
+[18:03:54] [log] Network idle timeout reached (continuing anyway)
+[18:03:54] [log] Waiting for font layout and response bodies
+[18:03:54] [log] Resources settled
+[18:03:54] [log]   Sub-page fetched: 229.8 KB
+[18:03:54] [log]   Saved: subpages/journal_what-a-safari-day-looks-like.html
+[18:03:54] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/journal/packing-for-patagonia
+[18:03:55] [log] Hydration content found: #main
+[18:04:06] [log] Network idle timeout reached (continuing anyway)
+[18:04:06] [log] Waiting for font layout and response bodies
+[18:04:06] [log] Resources settled
+[18:04:06] [log]   Sub-page fetched: 224.1 KB
+[18:04:06] [log]   Saved: subpages/journal_packing-for-patagonia.html
+[18:04:06] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/journal/amalfi-coast-without-a-car
+[18:04:07] [log] Hydration content found: #main
+[18:04:18] [log] Network idle timeout reached (continuing anyway)
+[18:04:18] [log] Waiting for font layout and response bodies
+[18:04:18] [log] Resources settled
+[18:04:18] [log]   Sub-page fetched: 224.8 KB
+[18:04:18] [log]   Saved: subpages/journal_amalfi-coast-without-a-car.html
+[18:04:18] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/journal/how-we-pick-guides
+[18:04:19] [log] Hydration content found: #main
+[18:04:30] [log] Network idle timeout reached (continuing anyway)
+[18:04:30] [log] Waiting for font layout and response bodies
+[18:04:30] [log] Resources settled
+[18:04:30] [log]   Sub-page fetched: 228.8 KB
+[18:04:30] [log]   Saved: subpages/journal_how-we-pick-guides.html
+[18:04:30] [log]   Navigating to sub-page: https://renewed-party-523768.framer.app/activities/:Xz6U7caFY
+[18:04:30] [log]   Skipped https://renewed-party-523768.framer.app/activities/:Xz6U7caFY: Sub-page returned HTTP 404
+[18:04:30] [ok] Sub-pages crawled: 32
+[18:04:31] [log] Browser closed
+[18:04:31] [ok] Queued 103 resource(s) declared in HTML but never requested
+[18:04:31] [log] Starting download of 622 assets and their CSS/HTML dependencies
+[18:04:35] [warn] Download failed: https://renewed-party-523768.framer.app/activities/null - HTTP 404
+[18:04:39] [warn] Downloads complete: 893 succeeded, 496 from cache, 1 failed
+[18:04:42] [ok] Lazy-loaded chunks resolved: 22
+[18:04:42] [log] Starting HTML post-processing...
+[18:04:42] [log] HTML size: 308.9 KB
+[18:04:42] [ok] Index HTML pipeline complete
+[18:04:48] [log] Rewrote URLs in 293 JS/CSS files
+[18:04:48] [log] Rewrote resources in 1 embedded HTML documents
+[18:04:50] [ok] Sub-pages linked to local assets: 32/32
+[18:04:50] [ok] Captured asset URLs rewritten to local paths
+[18:05:01] [ok] Formatted 404/404 JS/MJS files
+[18:05:01] [log] Writing index.html (417.7 KB)...
+[18:05:01] [ok] index.html written
+[18:05:01] [log] serve.js written
+[18:05:01] [log] package.json written for serve.js
+[18:05:01] [warn] 1 asset(s) could not be saved. See export-report.json.
+[18:05:01] [ok] Output build complete
+[18:05:01] [ok] Export complete!

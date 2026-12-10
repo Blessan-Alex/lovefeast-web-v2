@@ -1,7 +1,0 @@
-{
-  "policy": "Default discard for all travel stock JPGs in bundle assets/images. Production uses Cloudinary.",
-  "defaultAction": "discard",
-  "placeholderOnlyPath": "assets/placeholders/",
-  "entries": [],
-  "instructions": "Populate entries as: { \"file\": \"name.jpg\", \"usedOn\": \"subpages/trips_iceland.html\", \"action\": \"discard|placeholder-only|replace\", \"cloudinarySlot\": null }. Run grep in bundle HTML for src= when auditing."
-}

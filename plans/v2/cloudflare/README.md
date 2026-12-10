@@ -1,0 +1,97 @@
+# Media — Cloudflare R2 (v2)
+
+**Goal:** Replace Cloudinary with **Cloudflare R2 as object storage only**. Church uploads **only through Love Feast admin**; bytes go **browser → R2** via presigned `PUT` (zero through PHP/IIS). Public site serves **the same original files** at `https://media.{domain}/{key}` — **no** app compression, **no** cuts into new files, **no** edge image optimization.
+
+**Delivery policy (canonical):** [09-original-bytes-policy.md](09-original-bytes-policy.md). Short summary: [../original-bytes-policy.md](../original-bytes-policy.md). Volunteers **compress photos and video offline** (HandBrake, export settings) per [../../04-media.md](../../04-media.md) Parts 1–2; the platform only stores and serves those bytes. Responsive layout uses **CSS**; OG uses a **separate offline-prepared** asset.
+
+**Authority chain:** [../../04-media.md](../../04-media.md) (crew + HandBrake) → **this folder** (R2 pipeline) → [../hero/policy.md](../hero/policy.md) (home slots).
+
+---
+
+## Prerequisites
+
+- Domain DNS on **Cloudflare** (required for R2 custom domain, e.g. `media.lovefeast.in`).
+- **Payment method on file** — Cloudflare requires it to activate R2 even when monthly cost stays **$0.00** on free tier.
+- Scoped R2 API token (never commit secrets; `private/env.local.php` only).
+
+---
+
+## R2 free tier and billing (summary)
+
+| Allowance | Free tier (typical) |
+|-----------|---------------------|
+| Storage | **10 GB-month** |
+| Class A (writes/uploads) | **1 million** / month |
+| Class B (reads) | **10 million** / month |
+| Egress | **Unlimited free** from R2 |
+| Deletes | Free |
+
+Over 10 GB storage: pay-as-you-go (~**$0.015/GB-month** Standard; new subscriptions may see **$0.0185/GB-month** from **Jan 1, 2027** — confirm current Cloudflare pricing).
+
+**CDN multiplier:** Attach **custom domain** (`media.yourdomain.com`) so Cloudflare edge cache serves repeat views. Cache hits avoid consuming Class B on origin reads and improve latency (e.g. Indian mobile).
+
+**Critical URL split:**
+
+- **Public read:** `https://media.yourdomain.com/{objectKey}`
+- **Presigned upload PUT:** `https://{ACCOUNT_ID}.r2.cloudflarestorage.com/{bucket}/{key}` — presigned URLs **do not** work on the custom domain.
+
+---
+
+## Step-by-step docs (read in order)
+
+| Step | File | What you do |
+|------|------|-------------|
+| 0 | [00-from-scratch.md](00-from-scratch.md) | First-time Cloudflare account, bucket, domain, env — before coding |
+| 1 | [01-dashboard-and-env.md](01-dashboard-and-env.md) | Buckets, custom domain, CORS, API token, `R2_*` env constants |
+| 2 | [02-object-keys-and-mysql.md](02-object-keys-and-mysql.md) | Object key format, MySQL `public_id` contract, validation regex |
+| 3 | [03-php-r2-pipeline.md](03-php-r2-pipeline.md) | `lib/r2.php`, `sign-r2.php`, admin save/delete, `lib/seo.php` |
+| 4 | [04-admin-upload-and-warnings.md](04-admin-upload-and-warnings.md) | Slot matrix, 3-layer warnings, `PUT` upload JS |
+| 5 | [05-public-delivery.md](05-public-delivery.md) | Hero video, posters, activities gallery, resources/PDFs |
+| 6 | [06-file-touchpoints-and-waves.md](06-file-touchpoints-and-waves.md) | Repo matrix, rollout Waves 1–5 |
+| 7 | [07-verification.md](07-verification.md) | Checklist + `imp08b-verify-cli.php` targets |
+| 8 | [08-architecture-crosswalk.md](08-architecture-crosswalk.md) | Map legacy plan docs from Cloudinary → R2 |
+| **9** | **[09-original-bytes-policy.md](09-original-bytes-policy.md)** | **No compression/crop in app or Cloudflare; offline prep only** |
+
+---
+
+## Rollout waves
+
+| Wave | Delivers |
+|------|----------|
+| **1 — Infra** | R2 bucket(s), `media.{domain}`, CORS, scoped token, `private/env.local.php` `R2_*` |
+| **2 — Asset migration** (only if legacy vendor rows exist) | Copy or re-upload masters to R2; extensions on keys; explicit posters/covers — **skip on greenfield** |
+| **3 — Backend** | `lib/r2.php`, `sign-r2.php`, admin APIs + `lib/seo.php`; optional short rollback window keeping `lib/cloudinary.php` |
+| **4 — Admin UI** | `admin-upload.js`, `activity-media-upload.js`, slot banners + gatekeeper checkboxes |
+| **5 — Public + cleanup** | Templates → `r2PublicUrl()`; smoke tests; delete `lib/cloudinary.php`, `sign-cloudinary.php` |
+
+Detail: [06-file-touchpoints-and-waves.md](06-file-touchpoints-and-waves.md).
+
+---
+
+## Related IMP waves (retarget to R2)
+
+| Wave | Former Cloudinary scope | R2 doc |
+|------|-------------------------|--------|
+| IMP-05 | `lib/cloudinary.php`, `sign-cloudinary.php` | [03-php-r2-pipeline.md](03-php-r2-pipeline.md) |
+| IMP-08A | Admin upload + `media.php` | [03](03-php-r2-pipeline.md), [04](04-admin-upload-and-warnings.md) |
+| IMP-08B | Public hero/poster templates | [05-public-delivery.md](05-public-delivery.md) |
+| IMP-09 | Resources PDF/cover | [03](03-php-r2-pipeline.md), [05](05-public-delivery.md) |
+| IMP-12A | Activity gallery batch upload/delete | [04](04-admin-upload-and-warnings.md), [03](03-php-r2-pipeline.md) |
+
+Verification: [07-verification.md](07-verification.md).
+
+---
+
+## Out of scope (this pack)
+
+- Plesk disk-hosted media.
+- Implementing PHP/JS in a doc-only task — see touchpoint matrix when coding.
+
+**Activities table rename:** [../activities-internal-rename.md](../activities-internal-rename.md) (separate IMP).
+
+---
+
+## Related plans
+
+- [../../04-media.md](../../04-media.md) Parts **1–2** (crew + HandBrake); Part 3 points here.
+- [08-architecture-crosswalk.md](08-architecture-crosswalk.md) for updating root `plans/*.md`.

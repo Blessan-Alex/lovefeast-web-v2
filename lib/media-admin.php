@@ -11,16 +11,18 @@ require_once __DIR__ . '/events-admin.php';
 const MEDIA_ADMIN_GLOBAL_SCOPE = 'global';
 
 /** @var list<string> */
-const MEDIA_ADMIN_GLOBAL_SLOT_KEYS = ['hero_video', 'hero_poster', 'site_banner'];
+const MEDIA_ADMIN_GLOBAL_SLOT_KEYS = ['home_hero', 'hero_video', 'hero_poster', 'site_banner', 'home_cta'];
 
 /** @var list<string> */
 const MEDIA_ADMIN_EVENT_SLOT_KEYS = ['hero_video', 'hero_poster', 'registration_banner'];
 
 /** @var array<string, string> */
 const MEDIA_ADMIN_SLOT_RESOURCE_TYPES = [
+    'home_hero' => 'image',
     'hero_video' => 'video',
     'hero_poster' => 'image',
     'site_banner' => 'image',
+    'home_cta' => 'image',
     'registration_banner' => 'image',
 ];
 
@@ -113,7 +115,7 @@ function mediaAdminSlotKeysForScope(string $slotScope): array
 
 function mediaAdminBustCache(string $slotScope, ?string $eventSlug): void
 {
-    $keys = ['site_media_global', 'active_event', 'public_events_list', 'sitemap_xml'];
+    $keys = ['site_media_global', 'active_event', 'featured_carousel_home', 'public_events_list', 'sitemap_xml'];
     if ($eventSlug !== null && $eventSlug !== '') {
         $keys[] = 'event_' . $eventSlug;
     }

@@ -7,6 +7,7 @@ require_once $root . '/lib/bootstrap.php';
 require_once $root . '/lib/resources-public.php';
 require_once $root . '/lib/cloudinary.php';
 require_once $root . '/lib/seo.php';
+require_once $root . '/lib/sanitize.php';
 
 $slug = trim((string) ($_GET['slug'] ?? ''));
 if ($slug === '' || !resourcesPublicValidSlug($slug)) {
@@ -50,6 +51,7 @@ $isTestimonyVideo = $type === 'TESTIMONY' && $mediaFormat === 'VIDEO' && $fileId
 $pageTitle = $title;
 $pageHeading = $title;
 $activeNav = 'resources';
+$mainClass = 'page page--resource-detail';
 
 /** @var list<string> $pageScripts */
 $pageScripts = [];
@@ -87,6 +89,7 @@ $ogType = 'article';
 
 require $root . '/templates/header.php';
 ?>
+<article class="resources-detail">
     <header class="resource-detail__header">
         <p class="resource-detail__meta">
             <span class="badge badge--type"><?= e($type) ?></span>
@@ -109,7 +112,7 @@ require $root . '/templates/header.php';
     require $root . '/templates/partials/hero-video.php';
     ?>
 <?php elseif ($type === 'TRACT'): ?>
-    <div class="resource-detail__hero poster-media">
+    <div class="resources-detail-hero resource-detail__hero poster-media">
         <?php if ($coverId !== ''): ?>
             <img
                 src="<?= e(cloudinaryImageUrl($coverId, 'detail')) ?>"
@@ -143,7 +146,7 @@ require $root . '/templates/header.php';
         <?php endif; ?>
     </p>
 <?php elseif ($type === 'POSTER' && $coverId !== ''): ?>
-    <div class="resource-detail__hero poster-media">
+    <div class="resources-detail-hero resource-detail__hero poster-media">
         <img
             src="<?= e(cloudinaryImageUrl($coverId, 'detail')) ?>"
             alt=""
@@ -195,7 +198,7 @@ require $root . '/templates/header.php';
     && in_array($type, ['BLOG', 'ARTICLE', 'TESTIMONY'], true)
     && !$isTestimonyVideo
 ): ?>
-    <div class="resource-detail__hero poster-media">
+    <div class="resources-detail-hero resource-detail__hero poster-media">
         <img
             src="<?= e(cloudinaryImageUrl($coverId, 'detail')) ?>"
             alt=""
@@ -208,8 +211,9 @@ require $root . '/templates/header.php';
 
 <?php if ($showProse): ?>
     <div class="prose resource-detail__body">
-        <?= $content ?>
+        <?= sanitizeResourceHtml($content) ?>
     </div>
 <?php endif; ?>
+</article>
 <?php
 require $root . '/templates/footer.php';

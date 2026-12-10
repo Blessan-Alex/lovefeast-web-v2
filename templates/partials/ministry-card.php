@@ -16,9 +16,9 @@ $description = (string) ($item['description'] ?? '');
 $teaser = ministriesPublicTeaser($description);
 $thumbUrl = ministriesPublicHubThumbUrl($item);
 ?>
-<article class="ministry-card">
+<article class="ministry-card activities-grid__item">
     <?php if ($thumbUrl !== ''): ?>
-        <a class="ministry-card__thumb" href="/activities/<?= e($slug) ?>">
+        <a class="ministry-card__thumb" href="/activities/<?= e($slug) ?>" aria-label="<?= e($title) ?>">
             <img src="<?= e($thumbUrl) ?>" alt="" loading="lazy" width="600" height="338">
         </a>
     <?php endif; ?>
@@ -30,7 +30,7 @@ $thumbUrl = ministriesPublicHubThumbUrl($item);
             <p class="ministry-card__teaser"><?= e($teaser) ?></p>
         <?php endif; ?>
         <p class="ministry-card__cta">
-            <a href="/activities/<?= e($slug) ?>">View activity</a>
+            <a class="ministry-card__cta-link" href="/activities/<?= e($slug) ?>">View activity</a>
         </p>
     </div>
 </article>

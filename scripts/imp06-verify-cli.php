@@ -225,6 +225,7 @@ $conflictBody = json_encode([
     'consentGiven' => true,
     'eventId' => $eventId,
 ], JSON_THROW_ON_ERROR);
+clearRateLimit('register:127.0.0.4');
 $out = imp06RunRegister($register, $runner, [
     'REQUEST_METHOD' => 'POST',
     'CONTENT_TYPE' => 'application/json',
@@ -254,6 +255,7 @@ if ($closedEventId === '') {
         'consentGiven' => true,
         'eventId' => $closedEventId,
     ], JSON_THROW_ON_ERROR);
+    clearRateLimit('register:127.0.0.5');
     $out = imp06RunRegister($register, $runner, [
         'REQUEST_METHOD' => 'POST',
         'CONTENT_TYPE' => 'application/json',

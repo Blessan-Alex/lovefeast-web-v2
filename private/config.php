@@ -3,13 +3,39 @@
 declare(strict_types=1);
 
 /**
- * Load env.local.php once; validate required keys in production.
+ * Env load order (private/):
+ *   1. env.local.php — local Laragon dev (gitignored; do not upload to Plesk)
+ *   2. env.local.production.php — production drop when (1) is absent
+ *   3. devFallbackConfig() when neither exists
+ *
+ * Plesk: upload config.php + env.local.production.php only (not env.local.php).
+ * Test prod locally: copy env.local.production.php → env.local.php (or remove env.local.php).
+ *
  * Empty ADMIN_USERNAME / ADMIN_PASSWORD_HASH / AUTH_SECRET are allowed (fail-closed in lib/auth.php).
  */
 
 function appRoot(): string
 {
     return dirname(__DIR__);
+}
+
+/**
+ * Which private env file to load, or null for dev fallback only.
+ */
+function resolvePrivateEnvFile(): ?string
+{
+    $privateDir = appRoot() . '/private';
+    $local = $privateDir . '/env.local.php';
+    $production = $privateDir . '/env.local.production.php';
+
+    if (is_file($local)) {
+        return $local;
+    }
+    if (is_file($production)) {
+        return $production;
+    }
+
+    return null;
 }
 
 function loadAppConfig(): array
@@ -19,8 +45,8 @@ function loadAppConfig(): array
         return $config;
     }
 
-    $envFile = appRoot() . '/private/env.local.php';
-    if (!is_file($envFile)) {
+    $envFile = resolvePrivateEnvFile();
+    if ($envFile === null) {
         $config = array_merge(defaultConfig(), devFallbackConfig());
 
         return $config;
@@ -28,7 +54,7 @@ function loadAppConfig(): array
 
     $loaded = require $envFile;
     if (!is_array($loaded)) {
-        configFatal('private/env.local.php must return an associative array.');
+        configFatal(basename($envFile) . ' must return an associative array.');
     }
 
     $config = array_merge(defaultConfig(), $loaded);

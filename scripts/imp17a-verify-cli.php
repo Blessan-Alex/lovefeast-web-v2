@@ -57,9 +57,12 @@ if (!str_contains($header, 'components.css')) {
 
 $tokensPos = strpos($header, 'tokens.css');
 $componentsPos = strpos($header, 'components.css');
+$motionPos = strpos($header, 'motion.css');
 $sitePos = strpos($header, 'site.css');
 if ($tokensPos === false || $componentsPos === false || $sitePos === false || !($tokensPos < $componentsPos && $componentsPos < $sitePos)) {
     imp17aFail('stylesheet order must be tokens → components → site');
+} elseif ($motionPos !== false && !($componentsPos < $motionPos && $motionPos < $sitePos)) {
+    imp17aFail('motion.css must load after components.css and before site.css');
 } else {
     imp17aOk('header token block + CSS order');
 }
@@ -134,6 +137,24 @@ foreach (['tokens.css', 'components.css'] as $cssFile) {
     }
 }
 imp17aOk('tokens/components no hex');
+
+$siteCss = (string) file_get_contents($root . '/public/assets/css/site.css');
+if (preg_match('/@media\s*\([^\)]*var\s*\(/i', $siteCss) === 1) {
+    imp17aFail('site.css @media must not use var() (invalid in browsers)');
+} elseif (preg_match('/#[0-9a-fA-F]{3,8}\b/', $siteCss) === 1) {
+    imp17aFail('site.css must not contain hex colors');
+} else {
+    imp17aOk('site.css @media + no hex');
+}
+
+$motionCss = (string) file_get_contents($root . '/public/assets/css/motion.css');
+if (preg_match('/@media\s*\([^\)]*var\s*\(/i', $motionCss) === 1) {
+    imp17aFail('motion.css @media must not use var() (invalid in browsers)');
+} elseif (preg_match('/#[0-9a-fA-F]{3,8}\b/', $motionCss) === 1) {
+    imp17aFail('motion.css must not contain hex colors');
+} else {
+    imp17aOk('motion.css @media + no hex');
+}
 
 $components = (string) file_get_contents($root . '/public/assets/css/components.css');
 if (!str_contains($components, 'min-height: 44px')) {

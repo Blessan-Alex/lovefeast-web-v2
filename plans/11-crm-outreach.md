@@ -2,6 +2,8 @@
 
 **Phase 11 — CRM and outreach.** One **`members` row per normalized `phone`** (canonical CRM key) with **`UNIQUE(email)` when present** (public event registration requires email; admin manual adds may leave `email` NULL); many **`event_registrations`** per person. Covers **IMP-13** (admin directory + manual CRM) and **IMP-14** (resumable Brevo email campaigns + DPDP unsubscribe). MySQL schema, PDO rules, and recipient SQL defer to [`02-database-mysql.md`](../best-practices/02-database-mysql.md). Public registration behavior defers to [`05-admin-events.md`](05-admin-events.md). Auth, CSRF, and HMAC unsubscribe defer to [`03-auth-security.md`](../best-practices/03-auth-security.md).
 
+**Future split (membership book vs event registrants):** product + schema direction in [`v2/membership-and-event-registrations.md`](v2/membership-and-event-registrations.md) (supersedes unified-CRM audience assumptions when implemented).
+
 **Conflict order:** [`../TECH-STACK.md`](../TECH-STACK.md) → [`00-architecture.md`](00-architecture.md) guardrails 8 & 10 → [`00-implementation-waves-php.md`](00-implementation-waves-php.md) (IMP-13, IMP-14) → [`02-database-mysql.md`](../best-practices/02-database-mysql.md) → [`03-auth-security.md`](../best-practices/03-auth-security.md) → [`05-admin-events.md`](05-admin-events.md).
 
 **Schema lock:** Zero new `sql/` migrations in this doc.

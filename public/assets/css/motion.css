@@ -1,0 +1,313 @@
+/* IMP-17E I8 — appear animations. Pair with motion.js (.is-in-view). */
+
+.lf-hero-field,
+[data-lf-animate] {
+    opacity: 1;
+    transform: none;
+}
+
+@keyframes lf-fade-in {
+    from {
+        opacity: 0.001;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes lf-fade-up {
+    from {
+        opacity: 0.001;
+        transform: translateY(40px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lf-appear-field {
+    from {
+        opacity: 0.001;
+        transform: translateY(150px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lf-appear-g {
+    from {
+        opacity: 0.001;
+        transform: translateX(40px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes lf-appear-sun {
+    from {
+        opacity: 0.001;
+        transform: translateY(39.375rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lf-appear-d {
+    from {
+        opacity: 0.001;
+        transform: translateX(-40px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes lf-appear-is {
+    from {
+        opacity: 0.001;
+        transform: translateY(-50%) translateX(150px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0);
+    }
+}
+
+@keyframes lf-appear-is-static {
+    from {
+        opacity: 0.001;
+        transform: translateX(150px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes lf-appear-simple {
+    from {
+        opacity: 0.001;
+        transform: translateY(150px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lf-appear-buttons {
+    from {
+        opacity: 0.001;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-hero [data-lf-appear]:not(.is-in-view) {
+        opacity: 0.001;
+    }
+
+    .home-hero [data-lf-appear="field"]:not(.is-in-view) {
+        transform: translateY(150px);
+    }
+
+    .home-hero [data-lf-appear="g"]:not(.is-in-view) {
+        transform: translateX(40px);
+    }
+
+    .home-hero [data-lf-appear="sun"]:not(.is-in-view) {
+        transform: translateY(39.375rem);
+    }
+
+    .home-hero [data-lf-appear="d"]:not(.is-in-view) {
+        transform: translateX(-40px);
+    }
+
+    .home-hero .home-hero__is[data-lf-appear="is"]:not(.is-in-view) {
+        transform: translateY(-50%) translateX(150px);
+    }
+
+    .home-hero [data-lf-appear="simple"]:not(.is-in-view) {
+        transform: translateY(150px);
+    }
+
+    .home-hero [data-lf-appear="buttons"]:not(.is-in-view) {
+        transform: translateY(18px);
+    }
+
+    @media (max-width: 809.98px) {
+        .home-hero .home-hero__is[data-lf-appear="is"]:not(.is-in-view) {
+            transform: translateX(150px);
+        }
+    }
+
+    .home-hero [data-lf-appear="field"].is-in-view {
+        animation: lf-appear-field 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+
+    .home-hero [data-lf-appear="g"].is-in-view {
+        animation: lf-appear-g 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+    }
+
+    .home-hero [data-lf-appear="sun"].is-in-view {
+        animation: lf-appear-sun 1s cubic-bezier(0.44, 0, 0.29, 1) 0s forwards;
+    }
+
+    .home-hero [data-lf-appear="d"].is-in-view {
+        animation: lf-appear-d 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+    }
+
+    .home-hero .home-hero__is[data-lf-appear="is"].is-in-view {
+        animation: lf-appear-is 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+    }
+
+    @media (max-width: 809.98px) {
+        .home-hero .home-hero__is[data-lf-appear="is"].is-in-view {
+            animation-name: lf-appear-is-static;
+        }
+    }
+
+    .home-hero [data-lf-appear="simple"].is-in-view {
+        animation: lf-appear-simple 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards;
+    }
+
+    .home-hero [data-lf-appear="buttons"].is-in-view {
+        animation: lf-appear-buttons 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.5s forwards;
+    }
+
+    .home-destinations [data-lf-appear]:not(.is-in-view) {
+        opacity: 0.001;
+    }
+
+    .home-destinations [data-lf-appear="destinations-header"]:not(.is-in-view) {
+        transform: translateY(26px);
+    }
+
+    .home-destinations [data-lf-appear="destinations-ticker"]:not(.is-in-view) {
+        transform: translateY(36px);
+    }
+
+    .home-destinations [data-lf-appear="destinations-header"].is-in-view {
+        animation: lf-appear-destinations-header 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .home-destinations [data-lf-appear="destinations-ticker"].is-in-view {
+        animation: lf-appear-destinations-ticker 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .activities-hub-framer [data-lf-appear]:not(.is-in-view),
+    .activities-detail-framer [data-lf-appear]:not(.is-in-view) {
+        opacity: 0.001;
+    }
+
+    .activities-hub-framer [data-lf-appear="activities-header"]:not(.is-in-view),
+    .activities-detail-framer [data-lf-appear="activities-detail-hero-copy"]:not(.is-in-view),
+    .activities-detail-framer [data-lf-appear="activities-detail-body"]:not(.is-in-view),
+    .activities-detail-framer [data-lf-appear="activities-detail-sidebar"]:not(.is-in-view),
+    .activities-detail-framer [data-lf-appear="activities-detail-trips-header"]:not(.is-in-view) {
+        transform: translateY(26px);
+    }
+
+    .activities-hub-framer [data-lf-appear="activities-card"]:not(.is-in-view),
+    .activities-detail-framer [data-lf-appear="activities-trip-card"]:not(.is-in-view) {
+        transform: translateY(36px);
+    }
+
+    .activities-hub-framer [data-lf-appear="activities-beyond"]:not(.is-in-view),
+    .activities-detail-framer [data-lf-appear="activities-detail-cta"]:not(.is-in-view) {
+        transform: scale(0.97);
+    }
+
+    .activities-hub-framer [data-lf-appear="activities-header"].is-in-view,
+    .activities-detail-framer [data-lf-appear="activities-detail-hero-copy"].is-in-view,
+    .activities-detail-framer [data-lf-appear="activities-detail-body"].is-in-view,
+    .activities-detail-framer [data-lf-appear="activities-detail-sidebar"].is-in-view,
+    .activities-detail-framer [data-lf-appear="activities-detail-trips-header"].is-in-view {
+        animation: lf-appear-destinations-header 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .activities-hub-framer [data-lf-appear="activities-card"].is-in-view,
+    .activities-detail-framer [data-lf-appear="activities-trip-card"].is-in-view {
+        animation: lf-appear-destinations-ticker 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .activities-hub-framer [data-lf-appear="activities-beyond"].is-in-view,
+    .activities-detail-framer [data-lf-appear="activities-detail-cta"].is-in-view {
+        animation: lf-appear-activities-beyond 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+}
+
+@keyframes lf-appear-destinations-header {
+    from {
+        opacity: 0.001;
+        transform: translateY(26px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lf-appear-destinations-ticker {
+    from {
+        opacity: 0.001;
+        transform: translateY(36px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lf-appear-activities-beyond {
+    from {
+        opacity: 0.001;
+        transform: scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.lf-hero-field.is-in-view,
+[data-lf-animate].is-in-view {
+    animation: lf-fade-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (min-width: 810px) {
+    .lf-hero-field.is-in-view,
+    [data-lf-animate].is-in-view {
+        animation: lf-fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-hero [data-lf-appear],
+    .home-destinations [data-lf-appear],
+    .activities-hub-framer [data-lf-appear],
+    .activities-detail-framer [data-lf-appear],
+    .home-hero .lf-hero-field,
+    .lf-hero-field,
+    [data-lf-animate] {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+    }
+
+    .home-hero .home-hero__is[data-lf-appear="is"] {
+        transform: none !important;
+    }
+}

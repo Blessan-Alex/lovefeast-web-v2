@@ -1,5 +1,6 @@
 # Local secrets and runtime data
 private/env.local.php
+private/env.local.production.php
 private/sessions/*
 !private/sessions/.gitkeep
 private/cache/*

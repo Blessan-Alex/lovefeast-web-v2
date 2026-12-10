@@ -77,9 +77,15 @@ $ogPublicId = eventsPublicSlotIsImage($heroPosterSlot)
 $ogImage = ogImageUrl($ogPublicId !== '' ? $ogPublicId : null, 'image') ?? '';
 $jsonLd = jsonLdScript(seoJsonLdEvent($event, $ogImage !== '' ? $ogImage : null));
 $ogType = 'website';
+$mainClass = 'page page--event-detail';
+
+$showEventDetailHero = $renderHeroVideo || eventsPublicSlotIsImage($heroPosterSlot);
 
 require $root . '/templates/header.php';
 ?>
+<?php if ($showEventDetailHero): ?>
+<section class="events-detail-hero" aria-label="Event hero">
+<?php endif; ?>
 <?php if ($renderHeroVideo): ?>
     <?php
     $videoPublicId = (string) $heroVideoSlot['public_id'];
@@ -93,11 +99,17 @@ require $root . '/templates/header.php';
     <?php
     $imgPublicId = (string) $heroPosterSlot['public_id'];
     $alt = trim((string) ($heroPosterSlot['alt_text'] ?? ''));
+    if ($alt === '') {
+        $alt = $pageTitle;
+    }
     $variant = 'detail';
     $loading = 'eager';
     $wrapperClass = 'hero-media poster-media';
     require $root . '/templates/partials/poster-img.php';
     ?>
+<?php endif; ?>
+<?php if ($showEventDetailHero): ?>
+</section>
 <?php endif; ?>
 
     <p class="event-detail__meta">
@@ -114,25 +126,25 @@ require $root . '/templates/header.php';
 <?php endif; ?>
 
 <?php if ($canRegister): ?>
-    <?php if (eventsPublicSlotIsImage($registrationBannerSlot)): ?>
+    <section class="events-register-band">
         <h2>Register</h2>
-        <?php
-        $imgPublicId = (string) $registrationBannerSlot['public_id'];
-        $alt = trim((string) ($registrationBannerSlot['alt_text'] ?? ''));
-        $variant = 'detail';
-        $loading = 'eager';
-        $wrapperClass = 'registration-banner poster-media';
-        require $root . '/templates/partials/poster-img.php';
-        ?>
-    <?php else: ?>
-        <h2>Register</h2>
-    <?php endif; ?>
-    <section class="reg-section">
-        <?php
-        $registrationEventId = (string) $event['id'];
-        $registrationFormId = 'detail-event-registration';
-        require $root . '/templates/partials/registration-form.php';
-        ?>
+        <?php if (eventsPublicSlotIsImage($registrationBannerSlot)): ?>
+            <?php
+            $imgPublicId = (string) $registrationBannerSlot['public_id'];
+            $alt = trim((string) ($registrationBannerSlot['alt_text'] ?? ''));
+            $variant = 'detail';
+            $loading = 'eager';
+            $wrapperClass = 'registration-banner poster-media';
+            require $root . '/templates/partials/poster-img.php';
+            ?>
+        <?php endif; ?>
+        <div class="reg-section">
+            <?php
+            $registrationEventId = (string) $event['id'];
+            $registrationFormId = 'detail-event-registration';
+            require $root . '/templates/partials/registration-form.php';
+            ?>
+        </div>
     </section>
 <?php elseif ((string) ($event['status'] ?? '') === 'UPCOMING'): ?>
     <p class="lede">Registration is closed for this event.</p>

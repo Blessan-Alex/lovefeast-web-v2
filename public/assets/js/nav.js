@@ -40,6 +40,12 @@
         });
     }
 
+    function navDialogFocusables(dialog) {
+        return dialog.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+    }
+
     function initNavDialog() {
         var dialog = document.getElementById('site-nav-dialog');
         var openBtn = document.getElementById('site-nav-open');
@@ -50,10 +56,33 @@
             if (typeof dialog.showModal === 'function') {
                 dialog.showModal();
                 openBtn.setAttribute('aria-expanded', 'true');
+                var focusables = navDialogFocusables(dialog);
+                if (focusables.length > 0) {
+                    focusables[0].focus();
+                }
             }
         });
         dialog.addEventListener('close', function () {
             openBtn.setAttribute('aria-expanded', 'false');
+            openBtn.focus();
+        });
+        dialog.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Tab') {
+                return;
+            }
+            var nodes = navDialogFocusables(dialog);
+            if (nodes.length === 0) {
+                return;
+            }
+            var first = nodes[0];
+            var last = nodes[nodes.length - 1];
+            if (ev.shiftKey && document.activeElement === first) {
+                ev.preventDefault();
+                last.focus();
+            } else if (!ev.shiftKey && document.activeElement === last) {
+                ev.preventDefault();
+                first.focus();
+            }
         });
         dialog.addEventListener('click', function (ev) {
             if (ev.target === dialog) {

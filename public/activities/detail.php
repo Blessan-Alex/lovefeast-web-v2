@@ -4,12 +4,43 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
 require_once $root . '/lib/bootstrap.php';
+require_once $root . '/lib/activities-framer-content.php';
 require_once $root . '/lib/ministries-public.php';
 require_once $root . '/lib/cloudinary.php';
 require_once $root . '/lib/seo.php';
 require_once $root . '/lib/sanitize.php';
 
 $slug = trim((string) ($_GET['slug'] ?? ''));
+
+$framerDetail = $slug !== '' ? activitiesFramerDetailBySlug($slug) : null;
+if ($framerDetail !== null) {
+    $title = (string) ($framerDetail['title'] ?? 'Activity');
+    $pageTitle = $title;
+    $pageHeading = $title;
+    $pageHeadingVisuallyHidden = true;
+    $activeNav = 'activities';
+    $mainClass = 'page page--activities-detail page--activities-detail-framer';
+    $canonicalUrl = canonicalUrl('/activities/' . $slug);
+    $metaDescription = metaDescription((string) ($framerDetail['metaDescription'] ?? ''));
+    $heroBasename = (string) ($framerDetail['heroImage'] ?? '');
+    $heroPath = activitiesFramerPublicImagePath($heroBasename, 'detail');
+    $preloadImageUrl = $heroPath !== '' ? publicAssetVersionUrl($heroPath) : '';
+    $ogImage = $preloadImageUrl !== '' ? $preloadImageUrl : '';
+    $jsonLd ??= jsonLdScript([
+        '@context' => 'https://schema.org',
+        '@type' => 'WebPage',
+        'name' => $pageTitle,
+        'description' => $metaDescription,
+        'url' => $canonicalUrl,
+    ]);
+    $detail = $framerDetail;
+
+    require $root . '/templates/header.php';
+    require $root . '/templates/partials/activities-detail-framer.php';
+    require $root . '/templates/footer.php';
+    exit;
+}
+
 if ($slug === '' || !ministriesPublicValidSlug($slug)) {
     http_response_code(404);
     $pageTitle = 'Not found';
@@ -48,6 +79,7 @@ $coverId = trim((string) ($ministry['cover_public_id'] ?? ''));
 $pageTitle = $title;
 $pageHeading = $title;
 $activeNav = 'activities';
+$mainClass = 'page page--activities-detail';
 $canonicalUrl = canonicalUrl('/activities/' . $slug);
 $metaDescription = metaDescription(strip_tags($description));
 $ministryOgId = seoMinistryOgPublicId($ministry);
@@ -107,9 +139,30 @@ $nextCursorJson = $nextCursor !== null
     : 'null';
 $ministryId = (string) ($ministry['id'] ?? '');
 
+$showActivitiesDetailHero = false;
+$activitiesCarouselSlideCount = 0;
+if ($heroMode === 'video') {
+    $showActivitiesDetailHero = trim((string) ($heroConfig['videoPublicId'] ?? '')) !== '';
+} elseif ($heroMode === 'image') {
+    $detailHeroImageId = trim((string) ($heroConfig['imagePublicId'] ?? ''));
+    if ($detailHeroImageId === '' && $coverId !== '') {
+        $detailHeroImageId = $coverId;
+    }
+    $showActivitiesDetailHero = $detailHeroImageId !== '';
+} elseif ($heroMode === 'carousel') {
+    $decodedCarouselIds = json_decode($carouselIdsJson, true);
+    $decodedCarouselIds = is_array($decodedCarouselIds) ? $decodedCarouselIds : [];
+    $activitiesCarouselSlideCount = count($decodedCarouselIds);
+    $firstCarouselId = $decodedCarouselIds[0] ?? '';
+    $showActivitiesDetailHero = trim((string) $firstCarouselId) !== '';
+}
+
 require $root . '/templates/header.php';
 ?>
 
+<?php if ($showActivitiesDetailHero): ?>
+<section class="activities-detail-hero" aria-label="Activity hero">
+<?php endif; ?>
 <?php if ($heroMode === 'video'): ?>
     <?php
     $videoPublicId = trim((string) ($heroConfig['videoPublicId'] ?? ''));
@@ -131,7 +184,7 @@ require $root . '/templates/header.php';
         <div class="ministry-detail__hero poster-media">
             <img
                 src="<?= e($heroUrl) ?>"
-                alt=""
+                alt="<?= e($title) ?>"
                 width="1600"
                 height="900"
                 loading="eager"
@@ -156,16 +209,18 @@ require $root . '/templates/header.php';
                     class="ministry-carousel__slide"
                     data-carousel-image
                     src="<?= e($firstUrl) ?>"
-                    alt=""
+                    alt="<?= e($title) ?>"
                     width="1600"
                     height="900"
                     loading="eager"
                 >
             </div>
+            <?php if ($activitiesCarouselSlideCount >= 2): ?>
             <div class="ministry-carousel__controls">
                 <button type="button" class="ministry-carousel__prev" data-carousel-prev>Previous</button>
                 <button type="button" class="ministry-carousel__next" data-carousel-next>Next</button>
             </div>
+            <?php endif; ?>
             <div class="ministry-carousel__urls" hidden>
                 <?php foreach ($carouselIds as $carouselId): ?>
                     <?php
@@ -183,6 +238,9 @@ require $root . '/templates/header.php';
             </div>
         </figure>
     <?php endif; ?>
+<?php endif; ?>
+<?php if ($showActivitiesDetailHero): ?>
+</section>
 <?php endif; ?>
 
 <?php if (trim(strip_tags($description)) !== ''): ?>

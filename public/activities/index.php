@@ -4,31 +4,27 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
 require_once $root . '/lib/bootstrap.php';
-require_once $root . '/lib/ministries-public.php';
+require_once $root . '/lib/activities-framer-content.php';
 require_once $root . '/lib/seo.php';
 
+$hub = activitiesFramerHubHeader();
 $pageTitle = 'Activities';
 $pageHeading = 'Activities';
+$pageHeadingVisuallyHidden = true;
 $activeNav = 'activities';
+$mainClass = 'page page--activities page--activities-framer';
 $canonicalUrl = canonicalUrl('/activities');
-$metaDescription = metaDescription('Ministries and gatherings at Love Feast.');
+$metaDescription = metaDescription((string) $hub['lede']);
 
-$items = getPublishedMinistriesList();
-$jsonLd = jsonLdScript(seoJsonLdActivitiesHub($items));
-$ogImage = ogImageUrl(null, 'image') ?? '';
+$jsonLd = jsonLdScript([
+    '@context' => 'https://schema.org',
+    '@type' => 'CollectionPage',
+    'name' => $pageTitle,
+    'description' => $metaDescription,
+    'url' => $canonicalUrl,
+]);
+$ogImage = '';
 
 require $root . '/templates/header.php';
-?>
-    <p class="lede">Ministries and gatherings at Love Feast.</p>
-
-    <div class="activities-grid">
-        <?php if ($items === []): ?>
-            <p class="activities-empty">No activities are published yet.</p>
-        <?php else: ?>
-            <?php foreach ($items as $item): ?>
-                <?php require $root . '/templates/partials/ministry-card.php'; ?>
-            <?php endforeach; ?>
-        <?php endif; ?>
-    </div>
-<?php
+require $root . '/templates/partials/activities-hub-framer.php';
 require $root . '/templates/footer.php';

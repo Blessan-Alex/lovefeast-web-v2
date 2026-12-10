@@ -62,6 +62,8 @@ imp17dOk('admin stack uses partials not site.css');
 $headerTpl = (string) file_get_contents($root . '/templates/admin-header.php');
 if (!str_contains($headerTpl, 'designTokenStyleBlock') || !str_contains($headerTpl, 'admin.css')) {
     imp17dFail('admin-header missing token stack');
+} elseif (str_contains($headerTpl, 'site.css') || str_contains($headerTpl, 'motion.css')) {
+    imp17dFail('admin-header must not load site.css or motion.css');
 } else {
     imp17dOk('admin-header tokens + admin.css');
 }

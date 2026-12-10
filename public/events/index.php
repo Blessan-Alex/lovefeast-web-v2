@@ -10,6 +10,7 @@ require_once $root . '/lib/seo.php';
 $pageTitle = 'Events';
 $pageHeading = 'Events';
 $activeNav = 'events';
+$mainClass = 'page page--events';
 $canonicalUrl = canonicalUrl('/events');
 $metaDescription = metaDescription('Upcoming gatherings and past events at Love Feast.');
 
@@ -19,36 +20,32 @@ $past = $list['past'];
 
 require $root . '/templates/header.php';
 ?>
-    <p class="lede">Upcoming gatherings and past events.</p>
+    <div class="events-hub">
+        <p class="lede text-body">Upcoming gatherings and past events.</p>
 
-<?php if ($upcoming !== []): ?>
-    <section>
-        <h2>Upcoming</h2>
-        <ul class="event-list">
-            <?php foreach ($upcoming as $event): ?>
-                <li class="event-list__item">
-                    <a href="/events/<?= e((string) $event['slug']) ?>"><?= e((string) $event['title']) ?></a>
-                    <span class="event-list__date"><?= e(formatIst((string) $event['event_date'])) ?></span>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    </section>
-<?php else: ?>
-    <p>No upcoming events scheduled.</p>
-<?php endif; ?>
+        <section class="events-section" aria-labelledby="events-upcoming-heading">
+            <h2 id="events-upcoming-heading">Upcoming</h2>
+            <?php if ($upcoming !== []): ?>
+                <div class="events-grid">
+                    <?php foreach ($upcoming as $event): ?>
+                        <?php require $root . '/templates/partials/event-card.php'; ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <p>No upcoming events scheduled.</p>
+            <?php endif; ?>
+        </section>
 
-<?php if ($past !== []): ?>
-    <section>
-        <h2>Past events</h2>
-        <ul class="event-list">
-            <?php foreach ($past as $event): ?>
-                <li class="event-list__item">
-                    <a href="/events/<?= e((string) $event['slug']) ?>"><?= e((string) $event['title']) ?></a>
-                    <span class="event-list__date"><?= e(formatIst((string) $event['event_date'])) ?></span>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    </section>
-<?php endif; ?>
+        <?php if ($past !== []): ?>
+            <section class="events-section events-section--past" aria-labelledby="events-past-heading">
+                <h2 id="events-past-heading">Past events</h2>
+                <div class="events-grid">
+                    <?php foreach ($past as $event): ?>
+                        <?php require $root . '/templates/partials/event-card.php'; ?>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+    </div>
 <?php
 require $root . '/templates/footer.php';

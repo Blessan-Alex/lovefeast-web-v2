@@ -17,9 +17,11 @@ if (!function_exists('e')) {
 require_once dirname(__DIR__, 2) . '/lib/media-admin.php';
 
 $slotLabels = [
+    'home_hero' => 'Home hero (Framer panel)',
     'hero_video' => 'Hero video',
     'hero_poster' => 'Hero poster',
     'site_banner' => 'Site banner',
+    'home_cta' => 'Home CTA window',
     'registration_banner' => 'Registration banner',
 ];
 

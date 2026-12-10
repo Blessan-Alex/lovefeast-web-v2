@@ -17,17 +17,17 @@ This file is the **master technical blueprint** (infrastructure → schema → a
 | Parity reference | `../00-v1-codebase-audit.md` | P0 behaviors when present; not a stack source |
 | Database & PDO | [`../best-practices/02-database-mysql.md`](../best-practices/02-database-mysql.md) | Authoritative IMP-02 schema, ULIDs, PDO rules, portable queries |
 | Auth & security | [`../best-practices/03-auth-security.md`](../best-practices/03-auth-security.md) | Single `ADMIN_USERNAME` + password login, `currentAdmin()` / `auth_sig`, sessions, CSRF, MySQL IP rate limits, `/unsubscribe` |
-| Media & Cloudinary | [`04-media.md`](04-media.md) | Production brief, HandBrake, **admin UI → Cloudinary Upload API** (not dashboard); transforms, cleanup |
+| Media & R2 | [`04-media.md`](04-media.md) | Production brief, HandBrake, **presigned PUT → Cloudflare R2**; `r2PublicUrl()` delivery — [v2/cloudflare/](v2/cloudflare/README.md) |
 | Events & registration | [`05-admin-events.md`](05-admin-events.md) | Public events, frozen registration fields, admin CRUD, CSV export |
 | Resources engine | [`07-resources.md`](07-resources.md) | 6 polymorphic types, `DOMDocument` XSS sanitizer, public hub/reader |
-| Ministries & activities | [`09-ministries-activities.md`](09-ministries-activities.md) | `/activities` hub + `/activities/{slug}` (hero + media grid); IMP-11, IMP-12A |
-| Gallery & albums (obsolete) | [`08-gallery.md`](08-gallery.md) | **Retired 2026-12-02** — stub only; see `09-ministries-activities.md` |
+| Activities | [`09-activities.md`](09-activities.md) | `/activities` hub + `/activities/{slug}` (hero + media grid); IMP-11, IMP-12A |
+| Gallery & albums (obsolete) | [`08-gallery.md`](08-gallery.md) | **Retired 2026-12-02** — stub only; see `09-activities.md` |
 | PHP UI & design system | [`../best-practices/10-php-ui.md`](../best-practices/10-php-ui.md) | Global tokens from [`design/design-settings.json`](../design/design-settings.json) → `lib/design.php`; light/dark on `<html>`; `.woff2`; `<details>`/`<dialog>` |
 | CRM & outreach | [`11-crm-outreach.md`](11-crm-outreach.md) | Unified `members` CRM, Brevo `messageVersions` batches, DPDP opt-out |
 | SEO baseline | [`../best-practices/09-seo.md`](../best-practices/09-seo.md) | `lib/seo.php`, `sitemap.php`, `robots.txt`, JSON-LD (`JSON_HEX_TAG`) |
 | Performance catalog | [`../best-practices/12-performance.md`](../best-practices/12-performance.md) | Lazy PDO, file cache keys/busts, IIS compression, IMP-16 audit |
 
-**Data flows:** **MySQL (PDO, lazy per request)** stores events, registrations, members, resources, ministries and ministry media metadata (`hero_config`, `ministry_media_items`), rate limits, and email send logs; **Cloudinary** holds all binaries referenced by `public_id` strings; **public pages** read from atomic file cache (`private/cache/`); **design JSON** → file cache key `design_tokens_json` → SSR CSS variables (no DB); **registration and admin mutations** write through `public/api/*.php`. **Auth** gates admin only. **SEO and performance** come from server-rendered PHP templates (`templates/`), Cloudinary transforms, IIS static caching, and file caching.
+**Data flows:** **MySQL (PDO, lazy per request)** stores events, registrations, members, resources, activities and activity media metadata (`hero_config`, `activity_media_items`), rate limits, and email send logs; **Cloudflare R2** holds all binaries referenced by `public_id` strings (served at `media.lovefeast.in`); **public pages** read from atomic file cache (`private/cache/`); **design JSON** → file cache key `design_tokens_json` → SSR CSS variables (no DB); **registration and admin mutations** write through `public/api/*.php`. **Auth** gates admin only. **SEO and performance** come from server-rendered PHP templates (`templates/`), original-byte R2 URLs (`lib/r2.php`), IIS static caching, and file caching.
 
 ---
 
@@ -44,7 +44,7 @@ This file is the **master technical blueprint** (infrastructure → schema → a
 | **Secrets** | `private/env.local.php` (gitignored), loaded via `private/config.php` — **never** in `httpdocs` or client JS |
 | **Database** | **MySQL 8 / MariaDB 10+ only** — Plesk in prod; Laragon/XAMPP or `*_dev` on Plesk in dev; lazy `db(): PDO` singleton (0 DB connects on cache hit) |
 | **Timezone** | Store all datetimes in **UTC** (`SET time_zone = '+00:00'` on PDO connect); convert admin inputs IST → UTC on save and display **IST (`Asia/Kolkata`)** via `formatIst()` |
-| **Media** | **Cloudinary** — volunteers upload from **`public/admin/*`** via server-whitelisted signed POST to **Cloudinary Upload API** (`presetKey`: `events` \| `resources` \| `ministries`); **no Cloudinary dashboard** in Phase A workflow; PDFs to `/image/upload`; `api_secret` server-only |
+| **Media** | **Cloudflare R2** — volunteers upload from **`public/admin/*`** via **presigned PUT** (`sign-r2.php`, `presetKey`: `events` \| `resources` \| `activities`); public **GET** via custom domain; S3 credentials server-only |
 | **Mail** | **Resend HTTPS API** (single registration confirmation, ~100/day free); **Brevo HTTPS API** `messageVersions` (resumable bulk invites, ~300/day free; SMTP 587 fallback only if Plesk probe dictates) |
 | **Donations** | Static `/donate` — QR + bank details; **no** payment gateway |
 | **Domain** | Canonical **`https://lovefeast.in`**; `www` + HTTP → **301** via `web.config` |
@@ -53,9 +53,9 @@ This file is the **master technical blueprint** (infrastructure → schema → a
 
 ### Mandatory agent guardrails
 
-1. **Never route upload binaries through PHP/IIS.** Admin uploads use the **on-site admin UI** with a server-whitelisted signed POST to **Cloudinary’s Upload API** (XHR to `api.cloudinary.com`, **not** the Cloudinary dashboard; file bytes **do not** hit PHP `$_FILES`). PHP signs via `public/api/admin/sign-cloudinary.php` and persists **`public_id` only**; validate `public_id` format and folder prefix before MySQL save or Cloudinary `destroy()` / `delete_resources()` (delete may use server cURL).
-2. **Protect Cloudinary free-tier credits (25/mo).** Serve transformed URLs only via `lib/cloudinary.php`. Hero `<video>` uses `preload="none"`, `muted`, `playsinline`, `loop`, **no HTML `autoplay` attribute**, `.jpg` `so_0` poster (`<link rel="preload" as="image" fetchpriority="high">`), and `f_auto,q_auto:eco,vc_auto,w_720,ac_none` played via `IntersectionObserver` only when `prefers-reduced-motion` and `saveData` allow. Ministry detail hero video follows the same rules ([`04-media.md`](04-media.md) §3.6.1).
-3. **PDO portability & query discipline.** Use `CHAR(26) CHARACTER SET ascii COLLATE ascii_bin` ULIDs for all PKs **and** FKs, `JSON NULL` columns, `PDO::ATTR_EMULATE_PREPARES => false`, `PDO::FETCH_ASSOC`, explicit `PDO::PARAM_INT` on `LIMIT`/`OFFSET`, explicit `SELECT` column lists (never `SELECT *`, never `SELECT content` on resource lists or `sitemap.php`), and keyset on large lists when needed (**zero `OFFSET`**). Use keyset on large ministry media lists when needed — e.g. `ministry_media_items` load-more on `(ministry_id, is_published, sort_order, id)`.
+1. **Never route upload binaries through PHP/IIS.** Admin uploads use the **on-site admin UI** → `public/api/admin/sign-r2.php` (whitelisted `presetKey`) → browser **PUT** to the R2 S3 endpoint; file bytes **do not** hit PHP `$_FILES`. PHP persists **object key** as `public_id` only; validate key format and `{R2_KEY_PREFIX}/(events|resources|activities)/` prefix before MySQL save; post-commit `r2DeleteObject()` / `r2DeleteBatch()` via `lib/r2.php`.
+2. **Serve originals, not vendor transforms.** Public HTML uses `r2PublicUrl($publicId)` (custom domain). Hero `<video>` uses `preload="none"`, `muted`, `playsinline`, `loop`, **no HTML `autoplay` attribute**, **uploaded** poster image (`<link rel="preload" as="image" fetchpriority="high">`), and full source URL played via `IntersectionObserver` only when `prefers-reduced-motion` and `saveData` allow. Activity detail hero video follows the same rules ([`04-media.md`](04-media.md), [v2/cloudflare/05-public-delivery.md](v2/cloudflare/05-public-delivery.md)).
+3. **PDO portability & query discipline.** Use `CHAR(26) CHARACTER SET ascii COLLATE ascii_bin` ULIDs for all PKs **and** FKs, `JSON NULL` columns, `PDO::ATTR_EMULATE_PREPARES => false`, `PDO::FETCH_ASSOC`, explicit `PDO::PARAM_INT` on `LIMIT`/`OFFSET`, explicit `SELECT` column lists (never `SELECT *`, never `SELECT content` on resource lists or `sitemap.php`), and keyset on large lists when needed (**zero `OFFSET`**). Use keyset on activity media lists — e.g. `activity_media_items` load-more on `(activity_id, is_published, sort_order, id)`.
 4. **Output & rich-text safety.** Escape every dynamic HTML value with `e()` (`lib/bootstrap.php`), encode JSON-LD with `JSON_HEX_TAG`, sanitize `resources.content` server-side via PHP 8.2 UTF-8 `DOMDocument` allowlist (`lib/sanitize.php`), reject `data:image/` base64 and `javascript:` URLs, and neutralize `= + - @` formula prefixes on CSV exports.
 5. **Defense in depth for admin.** Call `assertAdmin()` (which also sends `Cache-Control: no-store, private` and enforces 8h idle / 24h absolute session expiry) as line 1 in every `public/admin/*.php` (except `login.php`) and every `public/api/admin/*.php` (except `login.php`).
 6. **Admin auth & CSRF hardening.**
@@ -105,7 +105,7 @@ lovefeast-web-v2/
 │   ├── assets/
 │   │   ├── fonts/                       # Self-hosted .woff2 (display + sans)
 │   │   ├── css/                         # site.css (A); tokens.css (structure), components.css, admin.css (B/C); brand vars from #design-tokens
-│   │   └── js/                          # nav.js, media.js, admin-upload.js, ministry-media.js, ministry-media-upload.js
+│   │   └── js/                          # nav.js, media.js, admin-upload.js, activity-media.js, activity-media-upload.js
 │   ├── admin/
 │   │   ├── index.php                    # Dashboard
 │   │   ├── login.php
@@ -113,22 +113,21 @@ lovefeast-web-v2/
 │   │   ├── media.php
 │   │   ├── members.php                  # CRM directory
 │   │   ├── resources.php
-│   │   ├── ministries.php               # Ministry list (IMP-12A)
-│   │   ├── ministry-edit.php            # Ministry edit + hero + media
+│   │   ├── activities.php               # Activity list + edit (IMP-12A)
 │   │   └── invites.php
 │   └── api/
 │       ├── register.php                 # Public POST: registration
 │       └── admin/
 │           ├── login.php                   # POST username + password + CSRF
 │           ├── logout.php               # POST + CSRF only
-│           ├── sign-cloudinary.php
+│           ├── sign-r2.php
 │           ├── events.php
 │           ├── export-registrants.php   # Optional CSV export (formula-safe)
 │           ├── media.php
 │           ├── notify.php               # Single-flight Brevo messageVersions batches
 │           ├── members.php
 │           ├── resources.php
-│           ├── ministries.php
+│           ├── activities.php
 │           └── health-db.php            # Admin-only DB smoke
 ├── templates/                           # Outside httpdocs — shared SSR HTML layouts/partials
 │   ├── header.php
@@ -142,14 +141,14 @@ lovefeast-web-v2/
 │   ├── ratelimit.php                    # MySQL IP rate limiter (rate_limits)
 │   ├── cache.php                        # Atomic file cache (private/cache/, LOCK_EX, 3600s TTL) + cacheBust()
 │   ├── design.php                       # Load design-settings.json; getDesignTokens(); renderDesignTokenStyle()
-│   ├── cloudinary.php                   # Whitelisted signer, delivery URL builders, destroy(), delete_resources()
+│   ├── r2.php                           # Presigned PUT/DELETE, r2PublicUrl(), key validation
 │   ├── mail.php                         # Resend HTTPS API + Brevo messageVersions HTTPS API + unsubscribe URL
 │   ├── validators.php                   # Phone, registration, event, 6-type resource, ministry validators
 │   ├── sanitize.php                     # PHP 8.2 UTF-8 DOMDocument strict HTML allowlist
 │   ├── seo.php                          # Canonical, title/meta, OG image (image/video/pdf), JSON_HEX_TAG JSON-LD
 │   ├── events-public.php
 │   ├── resources-public.php
-│   └── ministries-public.php
+│   └── activities-public.php
 ├── private/                             # Outside httpdocs
 │   ├── config.php                       # Requires env.local.php; prod DB/mail keys — admin auth fail-closed in lib/auth.php (not fatal here)
 │   ├── env.local.php                    # gitignored — all secrets
@@ -186,7 +185,7 @@ PHP entry scripts `require` upward (`../lib/`, `../private/`, `../templates/`) u
 Return an associative array loaded only from `private/config.php`:
 - **DB:** `DB_HOST`, `DB_PORT` (default `3306`), `DB_NAME`, `DB_USER`, `DB_PASS`
 - **Security:** `AUTH_SECRET` (32+ random bytes), `ADMIN_USERNAME` (lowercase string), `ADMIN_PASSWORD_HASH` (`password_hash(..., PASSWORD_DEFAULT)`)
-- **Cloudinary:** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER_PREFIX` (`lovefeast` prod / `lovefeast-dev` dev), `CLOUDINARY_PRESET_EVENTS`, `CLOUDINARY_PRESET_RESOURCES`, `CLOUDINARY_PRESET_GALLERY`
+- **R2:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_KEY_PREFIX` (`lovefeast` prod / `lovefeast-dev` dev), `R2_PUBLIC_BASE_URL` (`https://media.lovefeast.in`) — see [v2/cloudflare/01-dashboard-and-env.md](v2/cloudflare/01-dashboard-and-env.md)
 - **Mail:** `RESEND_API_KEY`, `BREVO_API_KEY`, `MAIL_FROM_REG`, `MAIL_FROM_INVITE`
 - **Site & SEO:** `APP_URL` (`https://lovefeast.in`), `APP_ENV` (`dev` \| `prod`), `SITE_NAME`, `SITE_CITY`, `SITE_DEFAULT_OG_IMAGE`, `CONSENT_VERSION` (e.g. `2026-11`)
 
@@ -198,7 +197,7 @@ Return an associative array loaded only from `private/config.php`:
 flowchart LR
   Browser --> IIS[IIS web.config]
   IIS --> PublicPages[public PHP pages + templates]
-  Browser --> CloudinaryCDN[Cloudinary CDN]
+  Browser --> R2CDN[media.lovefeast.in R2 custom domain]
   PublicPages --> FileCache[private/cache file cache]
   FileCache -->|miss only: lazy PDO| MySQL[(MySQL PDO)]
   Browser -->|POST + honeypot| PublicAPI[public/api/register.php]
@@ -209,12 +208,12 @@ flowchart LR
   AdminPages --> Session[PHP session]
   AdminAPI --> Session
   Session --> MySQL
-  AdminAPI -->|whitelisted sign| CloudinaryAPI[Cloudinary upload API]
-  AdminBrowser -->|direct XHR upload| CloudinaryAPI
+  AdminAPI -->|presigned PUT params| R2API[R2 S3 endpoint]
+  AdminBrowser -->|direct PUT bytes| R2API
   AdminAPI -.->|post-commit + GET_LOCK| Brevo[Brevo messageVersions API]
 ```
 
-**Upload note:** `AdminBrowser → CloudinaryAPI` is the **Upload API** endpoint (`api.cloudinary.com`), not PHP and not the Cloudinary Media Library website.
+**Upload note:** `AdminBrowser → R2API` is the **S3-compatible PUT** to `*.r2.cloudflarestorage.com`; public reads use `R2_PUBLIC_BASE_URL`, not the S3 endpoint.
 
 ### Public reads
 
@@ -231,7 +230,7 @@ flowchart LR
 ### Admin & media pipeline
 
 1. Admin pages call `assertAdmin(false)`; admin APIs call `assertAdmin(true)` + `verifyCsrf(true)` (supporting `_csrf` form field and `X-CSRF-Token` header).
-2. **Uploads (Phase A):** Volunteer uses **lovefeast admin** file picker → `sign-cloudinary.php` (whitelisted `presetKey`) → **XHR bytes to Cloudinary Upload API** (`/image/upload` for images + PDFs, `/video/upload` for videos) — **not** through PHP — → parent form saves validated `public_id` via admin API → commits MySQL → busts caches → post-commit `try/catch` `cloudinaryDestroy()` / chunked `cloudinaryDeleteBatch()`.
+2. **Uploads (Phase A):** Volunteer uses **lovefeast admin** file picker → `sign-r2.php` (whitelisted `presetKey`) → **PUT** object bytes to R2 — **not** through PHP — → parent form saves validated `public_id` (object key) via admin API → commits MySQL → busts caches → post-commit `try/catch` `r2DeleteObject()` / `r2DeleteBatch()`.
 
 ---
 
@@ -256,24 +255,24 @@ Full platform DDL locked once in `sql/001_core.sql` (authoritative column defini
 - **`email_sends`:** `UNIQUE (campaign_key, member_id)` + nullable `event_id` (replaces `event_invite_logs`).
 - **`media_assets`:** `UNIQUE (slot_scope, slot_key)` for `'global'` and event-scoped media slots.
 - **`resources`:** 6 polymorphic types (`BLOG`, `TESTIMONY`, `ARTICLE`, `BOOK`, `TRACT`, `POSTER`) + `metadata` JSON NULL.
-- **`ministries`** + **`ministry_media_items`** (IMP-02 `001_core.sql`): `hero_config` JSON, `is_published`, `cover_public_id`; `gallery_*` **never ship** ([`09-ministries-activities.md`](09-ministries-activities.md) §4).
+- **`activities`** + **`activity_media_items`** (IMP-02 `001_core.sql` + optional `002_activities_rename.sql`): `hero_config` JSON, `is_published`, `cover_public_id`; `gallery_*` **never ship** ([`09-activities.md`](09-activities.md) §4, [v2/activities-internal-rename.md](v2/activities-internal-rename.md)).
 
 ### Phase 3 — Authentication & security (`IMP-04`)
 
 - `lib/auth.php`, `lib/ratelimit.php`, `public/admin/login.php`, `public/api/admin/login.php` (username + shared password), POST-only `logout.php`, and admin-locked `health-db.php`. Full rules in [`../best-practices/03-auth-security.md`](../best-practices/03-auth-security.md).
 
-### Phase 4 — Cloudinary media pipeline (`IMP-05`, `IMP-08A`, `IMP-08B`)
+### Phase 4 — R2 media pipeline (`IMP-05`, `IMP-08A`, `IMP-08B`)
 
-- `lib/cloudinary.php`, `sign-cloudinary.php`, `admin-upload.js`, `public/api/admin/media.php`, `templates/partials/hero-video.php` + `poster-img.php`, `public/assets/js/media.js`. Full rules in [`04-media.md`](04-media.md).
+- `lib/r2.php`, `sign-r2.php`, `admin-upload.js`, `public/api/admin/media.php`, `templates/partials/hero-video.php` + `poster-img.php`, `public/assets/js/media.js`. Full rules in [`04-media.md`](04-media.md) and [v2/cloudflare/](v2/cloudflare/README.md).
 
 ### Phase 5 — Public routes, registration & content hubs (`IMP-03`, `IMP-06`, `IMP-10`, `IMP-11`, `IMP-15`)
 
-- Locked clean public routes (`/`, `/about`, `/events`, `/events/{slug}`, `/resources`, `/resources/{slug}`, `/activities`, `/activities/{slug}`, `/donate`, `/privacy`, `/unsubscribe`, `/sitemap.xml`). **301** legacy `/gallery`, `/ministries`, `/ministries/youth`, `/ministries/kids` per [`09-ministries-activities.md`](09-ministries-activities.md) §3 (`web.config` + `dev-router.php`).
-- `lib/validators.php`, `lib/mail.php` (Resend), `lib/seo.php`, `lib/events-public.php`, `lib/resources-public.php`, `lib/ministries-public.php`.
+- Locked clean public routes (`/`, `/about`, `/events`, `/events/{slug}`, `/resources`, `/resources/{slug}`, `/activities`, `/activities/{slug}`, `/donate`, `/privacy`, `/unsubscribe`, `/sitemap.xml`). **301** legacy `/gallery`, `/ministries`, `/ministries/youth`, `/ministries/kids` per [`09-activities.md`](09-activities.md) §3 (`web.config` + `dev-router.php`).
+- `lib/validators.php`, `lib/mail.php` (Resend), `lib/seo.php`, `lib/events-public.php`, `lib/resources-public.php`, `lib/activities-public.php`.
 
 ### Phase 6 — Admin dashboard, CRM & outreach (`IMP-07`, `IMP-09`, `IMP-12A`, `IMP-13`, `IMP-14`, `IMP-16`)
 
-- Events CRUD + registrant viewer/CSV (`05-admin-events.md`), Resources CRUD + `lib/sanitize.php` (`07-resources.md`), Ministries admin (`09-ministries-activities.md`, **IMP-12A**: `ministries.php` / `ministry-edit.php`), Unified CRM directory + single-flight Brevo `messageVersions` campaigns + `/unsubscribe` (`11-crm-outreach.md`), and IMP-16 audit (`12-performance.md`).
+- Events CRUD + registrant viewer/CSV (`05-admin-events.md`), Resources CRUD + `lib/sanitize.php` (`07-resources.md`), Activities admin (`09-activities.md`, **IMP-12A**: `activities.php` / `api/admin/activities.php`), Unified CRM directory + single-flight Brevo `messageVersions` campaigns + `/unsubscribe` (`11-crm-outreach.md`), and IMP-16 audit (`12-performance.md`).
 
 ---
 
@@ -282,10 +281,10 @@ Full platform DDL locked once in `sql/001_core.sql` (authoritative column defini
 | Component | Service & limit | Architecture mechanism |
 |-----------|-----------------|------------------------|
 | **PHP worker** | Plesk IIS FastCGI: **128M** RAM, **60s** PHP / ~30s IIS practical | Lazy PDO, **zero upload bytes through PHP**, 50-recipient Brevo `messageVersions`, `session_write_close()` |
-| **PHP upload** | Keep low (**2M–4M**) | Media uploads: admin UI → **Cloudinary Upload API** (not dashboard, not `$_FILES` on PHP) |
-| **MySQL** | Plesk **~1 GB** quota | Explicit columns, keyed ministry lists, no base64 in `content`, periodic `rate_limits` cleanup |
+| **PHP upload** | Keep low (**2M–4M**) | Media uploads: admin UI → **presigned R2 PUT** (not `$_FILES` on PHP) |
+| **MySQL** | Plesk **~1 GB** quota | Explicit columns, keyed activity lists, no base64 in `content`, periodic `rate_limits` cleanup |
 | **MySQL connections** | Shared host pool | Lazy single PDO per request; **zero external HTTP inside transactions** |
-| **Cloudinary** | Free tier (~**25** credits/mo) | Width-capped delivery URLs, ministry cover images, `preload="none"` eco video + `saveData`/`prefers-reduced-motion` guard |
+| **Cloudflare R2** | Pay-as-you-go storage + egress via custom domain | Original bytes + immutable cache headers; uploaded posters/covers; `preload="none"` video + `saveData`/`prefers-reduced-motion` guard |
 | **Resend** | Free tier (**100/day**, 3,000/mo) | Post-commit confirmation on `$isNew` only + honeypot + IP rate limit |
 | **Brevo** | Free tier (**300/day**) | HTTPS `messageVersions` (50/call) + `email_sends` resume + `GET_LOCK` + `sentToday` counter |
 | **Public read load** | No edge CDN; no shared APCu | Atomic file cache (`private/cache/`, `LOCK_EX`) + IIS compression & `clientCache` + `assetUrl()` |
@@ -296,7 +295,7 @@ Full platform DDL locked once in `sql/001_core.sql` (authoritative column defini
 |---------|-------|
 | `memory_limit` | 128M (256M if admin CSV export requires it) |
 | `max_execution_time` | 60 |
-| `upload_max_filesize` / `post_max_size` | 2M / 4M (media upload bytes bypass PHP — admin → Cloudinary API) |
+| `upload_max_filesize` / `post_max_size` | 2M / 4M (media upload bytes bypass PHP — admin → R2 PUT) |
 | `display_errors` | **off** |
 | `log_errors` | **on** |
 
@@ -306,7 +305,7 @@ Full platform DDL locked once in `sql/001_core.sql` (authoritative column defini
 |------|-------------|------------|
 | PHP | 8.2+ local (`php -S` + `scripts/dev-router.php`) | 8.2+ IIS FastCGI on `lovefeast.in` |
 | MySQL | Local Laragon/XAMPP or `*_dev` on Plesk | Plesk assigned DB |
-| Cloudinary | `lovefeast-dev/` folder prefix | `lovefeast/` folder prefix |
+| R2 `R2_KEY_PREFIX` | `lovefeast-dev` prefix or dev bucket | `lovefeast` prod prefix + `media.lovefeast.in` |
 | Resend / Brevo | Test keys → volunteer inboxes | Live keys + SPF/DKIM/DMARC |
 | Admin login | Same `ADMIN_USERNAME` + `ADMIN_PASSWORD_HASH` on dev | Canonical `https://lovefeast.in`; production `AUTH_SECRET` |
 | Sessions | Dev host; `Secure` if HTTPS; `private/sessions/` when writable | 8h idle / 24h absolute enforced in PHP |
@@ -319,7 +318,7 @@ Full platform DDL locked once in `sql/001_core.sql` (authoritative column defini
 
 - [ ] Local MySQL schema matches locked `sql/001_core.sql` + `sql/seed.sql`
 - [ ] P0 behaviors from v1 audit mapped to PHP routes
-- [ ] Resend, Brevo HTTPS API, and whitelisted Cloudinary sign tested with **dev** keys first
+- [ ] Resend, Brevo HTTPS API, and R2 presigned sign + smoke PUT tested with **dev** bucket/prefix first
 
 ### Pre-go-live (production) — align with TECH-STACK
 
@@ -332,7 +331,7 @@ Full platform DDL locked once in `sql/001_core.sql` (authoritative column defini
 | 5 | `open_basedir` & cache | PHP can `require` `lib/`, `private/`, `templates/` (or `_lib`/`_private`/`_templates` blocked via `<hiddenSegments>`) and write `private/cache/` and `private/sessions/` |
 | 6 | Resend | One registration test email from Plesk via HTTPS API |
 | 7 | Brevo | One invite batch test from Plesk via HTTPS API `messageVersions` |
-| 8 | Cloudinary | Whitelisted signed upload (image, video, PDF) + transformed public delivery URL |
+| 8 | R2 | Presigned PUT (image, video, PDF) + public GET on `R2_PUBLIC_BASE_URL` |
 | 9 | Admin login | Matching `ADMIN_USERNAME` + password on canonical domain; rate-limited failures |
 | 10 | Session hardening | `auth_sig` binding; rotating username, hash, or `AUTH_SECRET` revokes sessions; hash never in `httpdocs` |
 | 11 | Security smoke | Admin POST without CSRF (`_csrf` / `X-CSRF-Token`) returns 403; GET to `logout.php` returns 405; `GET /unsubscribe` writes nothing; no secrets under `httpdocs` |
@@ -340,7 +339,7 @@ Full platform DDL locked once in `sql/001_core.sql` (authoritative column defini
 ### Behavioral smoke (architecture-specific)
 
 - [ ] Warm cached `/` opens **0 MySQL connections**; zero secrets in `public/assets/js/`
-- [ ] ~8 MB `.mp4` upload from **admin UI** completes browser → **Cloudinary Upload API** with zero bytes through PHP (`$_FILES` empty on sign/save routes); hero renders `.jpg` `so_0` poster + `preload="none"` eco video (no HTML `autoplay`)
+- [ ] ~8 MB `.mp4` upload from **admin UI** completes browser → **R2 PUT** with zero bytes through PHP (`$_FILES` empty on sign/save routes); hero renders **uploaded** poster + `preload="none"` video (no HTML `autoplay`)
 - [ ] Duplicate registration same phone + event is idempotent: zero duplicate rows, existing member `full_name`/`email`/`lifecycle_stage` preserved, Resend not called (`$isNew === false`), and zero PII returned
 - [ ] Required email + pre-TX duplicate-email rejection (generic 400); `members.email` NOT NULL + UNIQUE in schema
 - [ ] Simulating Resend timeout still commits MySQL registration cleanly
@@ -367,6 +366,7 @@ Full platform DDL locked once in `sql/001_core.sql` (authoritative column defini
 | 2026-12-02 | `design/design-settings.json` + `lib/design.php`; cached `design_tokens_json` |
 | 2026-12-02 | Ministry media pipeline; admin `ministries.php` / `ministry-edit.php`; preset `ministries`; keyset on `ministry_media_items` |
 | 2026-12-02 | Activities replaces gallery; ministries IA |
+| 2026-12-08 | Media: Cloudinary → Cloudflare R2; guardrails + env; `09-activities.md`; internal `activities` tables (rename doc) |
 
 ---
 

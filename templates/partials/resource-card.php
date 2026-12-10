@@ -29,7 +29,7 @@ if ($coverId !== '') {
 $searchBlob = strtolower($title . ' ' . $excerpt . ' ' . $type);
 ?>
 <article
-    class="resource-card"
+    class="resource-card resources-grid__item"
     data-resource-card
     data-resource-title="<?= e(strtolower($title)) ?>"
     data-resource-type="<?= e(strtolower($type)) ?>"
@@ -37,7 +37,7 @@ $searchBlob = strtolower($title . ' ' . $excerpt . ' ' . $type);
     data-resource-search="<?= e($searchBlob) ?>"
 >
     <?php if ($thumbUrl !== ''): ?>
-        <a class="resource-card__thumb" href="/resources/<?= e($slug) ?>">
+        <a class="resource-card__thumb" href="/resources/<?= e($slug) ?>" aria-label="<?= e($title) ?>">
             <img src="<?= e($thumbUrl) ?>" alt="" loading="lazy" width="600" height="338">
         </a>
     <?php endif; ?>

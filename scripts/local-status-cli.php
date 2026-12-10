@@ -7,6 +7,8 @@ require_once $root . '/lib/bootstrap.php';
 require_once $root . '/lib/db.php';
 
 fwrite(STDOUT, "=== Love Feast local status ===\n");
+$envFile = resolvePrivateEnvFile();
+fwrite(STDOUT, 'Env loaded from: ' . ($envFile !== null ? basename($envFile) : 'dev fallback (no env file)') . "\n");
 fwrite(STDOUT, 'APP_URL: ' . (string) config('APP_URL', '') . "\n");
 fwrite(STDOUT, 'APP_ENV: ' . (string) config('APP_ENV', '') . "\n");
 fwrite(STDOUT, 'DB: ' . (string) config('DB_NAME', '') . '@' . (string) config('DB_HOST', '') . "\n");

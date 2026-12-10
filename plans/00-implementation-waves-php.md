@@ -11,7 +11,7 @@
 | Stack (canonical) | [`../TECH-STACK.md`](../TECH-STACK.md) |
 | UI delivery phases | [`../UI-DELIVERY-PHASES.md`](../UI-DELIVERY-PHASES.md) |
 | Stack & Phases 1–6 blueprint | [`00-architecture.md`](00-architecture.md) |
-| Feature plans | `04-media.md`, `05-admin-events.md`, `07-resources.md`, `09-ministries-activities.md`, `11-crm-outreach.md` — **PHP rewrite pending** (`08-gallery.md` **obsolete**) |
+| Feature plans | `04-media.md`, `05-admin-events.md`, `07-resources.md`, `09-activities.md`, `11-crm-outreach.md` — **PHP rewrite pending** (`08-gallery.md` **obsolete**) |
 | Cross-cutting rules | [`../best-practices/`](../best-practices/) — **may still describe Next/Prisma**; for each wave, enforce [`00-architecture.md`](00-architecture.md) §2 guardrails first |
 | Obsolete execution index | [`00-implementation-waves.md`](00-implementation-waves.md) — Next.js / Neon / Prisma |
 
@@ -48,7 +48,7 @@ CRITICAL TECHNICAL RULES FOR THIS AGENT:
 4. Schema lock: Do NOT add sql/*.sql migrations after IMP-02 unless this wave is a human-labeled hotfix
 5. Mandatory exit gate: Run php -l on all changed PHP files; smoke-test wave URLs against php -S localhost:8080 -t public scripts/dev-router.php. Do NOT run npm, npx, tsc, or Composer
 6. Security defaults: assertAdmin() on line 1 + CSRF on all admin POSTs; escape HTML output with e(); PDO ATTR_EMULATE_PREPARES=false; UTC in MySQL -> IST in views
-7. Global rules: Admin signed **direct** Cloudinary uploads (admin UI file picker → sign → XHR to Upload API; **no** dashboard, **no** upload bytes through PHP); atomic file cache in `private/cache/` (`LOCK_EX`) busted on admin saves; DPDP consent + non-destructive upsert on registration; post-commit Resend; `session_write_close()` before slow outbound HTTP; MySQL IP rate limits (`rate_limits`)
+7. Global rules: Admin **presigned R2 PUT** uploads (admin UI file picker → `sign-r2.php` → PUT to R2; **no** upload bytes through PHP); atomic file cache in `private/cache/` (`LOCK_EX`) busted on admin saves; DPDP consent + non-destructive upsert on registration; post-commit Resend; `session_write_close()` before slow outbound HTTP; MySQL IP rate limits (`rate_limits`)
 
 Exit only when this wave's Verification checklist is 100% checked.
 ```
@@ -79,7 +79,7 @@ flowchart TD
     IMP04[IMP-04 Admin login + session]
   end
   subgraph events [Events slice]
-    IMP05[IMP-05 Cloudinary sign]
+    IMP05[IMP-05 R2 sign + r2PublicUrl]
     IMP06[IMP-06 Public events + reg]
     IMP07[IMP-07 Admin events]
     IMP08A[IMP-08A Admin uploader]
@@ -91,7 +91,7 @@ flowchart TD
   end
   subgraph activities [Activities]
     IMP11[IMP-11 Activities hub plus detail]
-    IMP12A[IMP-12A Ministry admin]
+    IMP12A[IMP-12A Activity admin]
   end
   subgraph crm [CRM and polish]
     IMP13[IMP-13 CRM directory]
@@ -115,7 +115,7 @@ flowchart TD
 **Primary specs:** [`00-architecture.md`](00-architecture.md) §3 (folder tree), §5 Phase 1.
 
 **Scope:**
-- `public/web.config`: host-matched canonical `www.lovefeast.in` + HTTP → `https://lovefeast.in` 301 (safe for staging subdomains), clean URL rewrites matching Resolved Decisions (`/events/{slug}`, `/resources/{slug}`, `/activities/{slug}`, extensionless pages, `/sitemap.xml` → `sitemap.php`), **301 redirects** for legacy `/gallery` and `/ministries/*` per [`09-ministries-activities.md`](09-ministries-activities.md) §3, security headers, `<hiddenSegments>` for `_lib`/`_private`/`_templates` fallback.
+- `public/web.config`: host-matched canonical `www.lovefeast.in` + HTTP → `https://lovefeast.in` 301 (safe for staging subdomains), clean URL rewrites matching Resolved Decisions (`/events/{slug}`, `/resources/{slug}`, `/activities/{slug}`, extensionless pages, `/sitemap.xml` → `sitemap.php`), **301 redirects** for legacy `/gallery` and `/ministries/*` per [`09-activities.md`](09-activities.md) §3, security headers, `<hiddenSegments>` for `_lib`/`_private`/`_templates` fallback.
 - `scripts/dev-router.php`: tiny router for `php -S localhost:8080 -t public scripts/dev-router.php` mirroring `web.config` rewrites locally.
 - `private/config.php` (loads `env.local.php`, fails fast in prod on missing keys); `.env.example` documenting all keys from architecture §3.
 - `lib/bootstrap.php`: config loader, prod error logging (`display_errors` off), IIS-safe `isHttps()`, HTML escape helper `e()`, UTC→IST formatter `formatIst()`.
@@ -135,7 +135,7 @@ flowchart TD
 
 ## IMP-02 — Complete MySQL schema, PDO, seed & DB smoke test
 
-**Primary specs:** [`00-architecture.md`](00-architecture.md) §5 Phase 2; merge table/column intent from [`05-admin-events.md`](05-admin-events.md), [`07-resources.md`](07-resources.md), [`09-ministries-activities.md`](09-ministries-activities.md) (`ministries` / `ministry_media_items` per [`02-database-mysql.md`](../best-practices/02-database-mysql.md) §2), [`11-crm-outreach.md`](11-crm-outreach.md) — **PHP rewrite pending**.
+**Primary specs:** [`00-architecture.md`](00-architecture.md) §5 Phase 2; merge table/column intent from [`05-admin-events.md`](05-admin-events.md), [`07-resources.md`](07-resources.md), [`09-activities.md`](09-activities.md) (`activities` / `activity_media_items` per [`02-database-mysql.md`](../best-practices/02-database-mysql.md) §2; greenfield in `001_core.sql`, live rename via `002_activities_rename.sql`), [`11-crm-outreach.md`](11-crm-outreach.md) — **PHP rewrite pending**.
 
 **Scope (single locked migration — merge all models now):**
 - `sql/001_core.sql` + `sql/README.md` (`utf8mb4_unicode_ci`, UTC `DATETIME`, snake_case):
@@ -146,10 +146,10 @@ flowchart TD
   - `email_sends`: `id`, `campaign_key` VARCHAR(64), `event_id` NULL, `member_id`, `provider` VARCHAR(16), `status` VARCHAR(16), `sent_at` DATETIME; **UNIQUE (`campaign_key`, `member_id`)** (replaces separate `event_invite_logs`)
   - `media_assets`: `id`, `slot_scope` VARCHAR(32) (`'global'` or event id string), `slot_key` VARCHAR(64), `event_id` NULL, `public_id`, `resource_type` ENUM(`image`,`video`,`raw`), `alt_text`, `sort_order`; **UNIQUE (`slot_scope`, `slot_key`)**
   - `resources`: `id`, `slug` UNIQUE, `type` ENUM(`BLOG`,`TESTIMONY`,`ARTICLE`,`BOOK`,`TRACT`,`POSTER`), `status` ENUM(`DRAFT`,`PUBLISHED`,`ARCHIVED`), `title`, `excerpt`, `content` MEDIUMTEXT NULL, `cover_public_id` NULL, `file_public_id` NULL, `published_at` DATETIME NULL, timestamps; index `(status, type, published_at)`
-  - **`ministries`:** `id`, `slug` UNIQUE, `title`, `description` MEDIUMTEXT NULL, `hero_mode` ENUM(`video`,`image`,`carousel`), `hero_config` JSON NULL, `cover_public_id` NULL, `sort_order`, `is_published` TINYINT(1), timestamps; indexes `idx_ministries_pub_sort`, `idx_ministries_slug`
-  - **`ministry_media_items`:** per [`02-database-mysql.md`](../best-practices/02-database-mysql.md) §2 — FK `ministry_id` ON DELETE CASCADE; **do not create** `gallery_albums` / `gallery_items`
+  - **`activities`:** `id`, `slug` UNIQUE, `title`, `description` MEDIUMTEXT NULL, `hero_mode` ENUM(`video`,`image`,`carousel`), `hero_config` JSON NULL, `cover_public_id` NULL, `sort_order`, `is_published` TINYINT(1), timestamps; indexes `idx_activities_pub_sort`, `idx_activities_slug`
+  - **`activity_media_items`:** per [`02-database-mysql.md`](../best-practices/02-database-mysql.md) §2 — FK `activity_id` ON DELETE CASCADE; **do not create** `gallery_albums` / `gallery_items`
 - `lib/db.php`: PDO singleton (`utf8mb4`, `PDO::ATTR_ERRMODE => EXCEPTION`, `PDO::ATTR_EMULATE_PREPARES => false`, `SET time_zone = '+00:00'`).
-- `sql/seed.sql` (idempotent `INSERT IGNORE`): 1 featured upcoming event, 1 past event; **two** published ministries — `youth-gathering` (Youth Gathering), `potters-inn` (Potter's Inn) with minimal `hero_config` JSON (`image` mode) and `is_published = 1`; `cover_public_id` NULL ok
+- `sql/seed.sql` (idempotent `INSERT IGNORE`): 1 featured upcoming event, 1 past event; **two** published activities — `youth-gathering` (Youth Gathering), `potters-inn` (Potter's Inn) with minimal `hero_config` JSON (`image` mode) and `is_published = 1`; `cover_public_id` NULL ok
 - **Temporary** `public/api/admin/health-db.php` → `{ ok: true, eventCount: N }` (locked behind `assertAdmin()` in IMP-04).
 
 **Manual (human before migrate):**
@@ -161,7 +161,7 @@ flowchart TD
 
 **Verification:**
 - [ ] All tables exist with `utf8mb4_unicode_ci` and expected FKs/indexes
-- [ ] `SHOW TABLES` includes `ministries`, `ministry_media_items`; **no** `gallery_albums` / `gallery_items`
+- [ ] `SHOW TABLES` includes `activities`, `activity_media_items`; **no** `gallery_albums` / `gallery_items`
 - [ ] `members.email` is `VARCHAR(255) NOT NULL` with `UNIQUE (email)` (see `sql/README.md`)
 - [ ] `media_assets` enforces `UNIQUE (slot_scope, slot_key)` (verified with duplicate `'global'` insert test)
 - [ ] `/api/admin/health-db.php` returns `{ ok: true, eventCount: 2 }`
@@ -213,7 +213,7 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 - `public/api/admin/login.php`: **POST only**; CSRF; read-only rate check then verify; caps (username ≤64 chars, password ≤128 bytes); `hash_equals` + `password_verify`; **`Invalid username or password.`**; JSON or **303** PRG; on success set `auth_sig` + `session_regenerate_id(true)`.
 - `public/api/admin/logout.php`: **POST + CSRF only**; destroy session and expire cookie.
 - Lock `public/admin/index.php` and `public/api/admin/health-db.php` with `assertAdmin()`.
-- Add `public/api/admin/sign-cloudinary.php` stub protected by `assertAdmin()` + CSRF.
+- Add `public/api/admin/sign-r2.php` stub protected by `assertAdmin()` + CSRF.
 
 **Do not build:** `oauth-callback.php`, `login-backup.php`, `ADMIN_USERNAMES` arrays, Google OAuth env keys.
 
@@ -229,21 +229,22 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 
 ---
 
-## IMP-05 — Cloudinary signing and URL helpers
+## IMP-05 — R2 presign, public URLs, and delete helpers
 
-**Primary specs:** [`04-media.md`](04-media.md) Stage 3 — **PHP rewrite pending**; [`00-architecture.md`](00-architecture.md) guardrails 1–3.
+**Primary specs:** [`04-media.md`](04-media.md); [v2/cloudflare/03-php-r2-pipeline.md](v2/cloudflare/03-php-r2-pipeline.md); [`00-architecture.md`](00-architecture.md) guardrails 1–2.
 
 **Scope:**
-- `lib/cloudinary.php`: whitelisted `api_sign_request`, delivery URL builders (`f_auto,q_auto` cards `w_600`, hero images `f_auto,q_auto:good,w_1600`, poster `so_0,f_auto,q_auto,w_1200`, hero video `f_auto,q_auto:eco,vc_auto,w_720,ac_none`, tract `pg_1` / `fl_attachment`), single-asset Upload API `destroy()`, and Admin API `delete_resources()` helper (ready for IMP-08A/09/12B); upload caps in [`04-media.md`](04-media.md) §3.4.
-- Working `public/api/admin/sign-cloudinary.php`: `assertAdmin()` + CSRF; accepts a preset key (`events` | `resources` | `ministries`), maps server-side to approved `folder` + `upload_preset` — never signs arbitrary client params.
+- `lib/r2.php`: `r2PublicUrl()`, presigned PUT (`r2PresignPut`), single-object and batch delete, key validation against `{R2_KEY_PREFIX}/(events|resources|activities)/`; upload caps in [`04-media.md`](04-media.md) and [v2/cloudflare/04-admin-upload-and-warnings.md](v2/cloudflare/04-admin-upload-and-warnings.md).
+- Working `public/api/admin/sign-r2.php`: `assertAdmin()` + CSRF; accepts `presetKey` (`events` | `resources` | `activities`); maps server-side to object key prefix — never signs arbitrary client paths.
 
 **Manual (human — once for all media waves):**
-1. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and preset names in `private/env.local.php`
-2. Create signed upload presets in Cloudinary console (`lovefeast/events`, `lovefeast/resources`, `lovefeast/ministries` with incoming transform `c_limit,w_2560,h_2560,q_auto:good`); enable PDF delivery if tracts use PDF
+1. Complete [v2/cloudflare/00-from-scratch.md](v2/cloudflare/00-from-scratch.md) (bucket, custom domain, CORS, API token).
+2. Set `R2_*` keys in `private/env.local.php` per [v2/cloudflare/01-dashboard-and-env.md](v2/cloudflare/01-dashboard-and-env.md).
 
 **Verification:**
 - [ ] Unauthenticated sign POST → 401; missing CSRF → 403
-- [ ] Invalid/unlisted preset key → 400; valid preset returns `{ signature, timestamp, apiKey, cloudName, folder, uploadPreset }` without `api_secret`
+- [ ] Invalid/unlisted preset key → 400; valid preset returns presigned PUT fields without `R2_SECRET_ACCESS_KEY`
+- [ ] Smoke PUT + `HEAD` + GET via `R2_PUBLIC_BASE_URL`
 - [ ] `php -l` passes on touched files
 
 ---
@@ -300,15 +301,15 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 **Primary specs:** [`04-media.md`](04-media.md) Stage 3 upload — **PHP rewrite pending**; [`05-admin-events.md`](05-admin-events.md) `upsertMediaSlot`.
 
 **Scope:**
-- `public/assets/js/admin-upload.js`: **10 MB** video / **8 MB** PDF / **10 MB** post-canvas image caps; shared `prepareImageBlobForUpload()` (2560px edge @ 0.88, all presets); XHR progress bar; fetches signature from IMP-05 and uploads directly to Cloudinary, populates form `public_id` (see [`04-media.md`](04-media.md) §3.4).
-- `public/api/admin/media.php`: `assertAdmin()` + CSRF; upsert `media_assets` on `(slot_scope, slot_key)`; call Cloudinary Upload API `destroy()` on replaced `public_id`; bust media/event caches.
+- `public/assets/js/admin-upload.js`: **10 MB** video / **8 MB** PDF / **10 MB** post-canvas image caps; shared `prepareImageBlobForUpload()` (2560px edge @ 0.88, all presets); progress bar; fetches presign from IMP-05 and **PUT**s to R2, populates form `public_id` (object key).
+- `public/api/admin/media.php`: `assertAdmin()` + CSRF; upsert `media_assets` on `(slot_scope, slot_key)`; post-commit `r2DeleteObject()` on replaced `public_id`; bust media/event caches.
 - Wire uploader into `public/admin/media.php` and `public/admin/events.php`.
 
 **Do not:** Public video/poster templates (**IMP-08B**).
 
 **Verification:**
-- [ ] Video **> 10 MB**, PDF **> 8 MB**, image **> 10 MB** after canvas prep blocked client-side before upload; upload bytes go to Cloudinary API only (zero `$_FILES` on PHP sign/save routes; verify in access logs)
-- [ ] Replacing an existing slot updates `media_assets` and destroys old Cloudinary asset
+- [ ] Video **> 10 MB**, PDF **> 8 MB**, image **> 10 MB** after canvas prep blocked client-side before upload; upload bytes go to R2 only (zero `$_FILES` on PHP sign/save routes; verify in access logs)
+- [ ] Replacing an existing slot updates `media_assets` and deletes old R2 object
 - [ ] `php -l` passes
 
 ---
@@ -319,12 +320,12 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 
 **Scope:**
 - Templates **outside `public/`**: `templates/partials/hero-video.php`, `templates/partials/poster-img.php`.
-- HTML5 `<video preload="none" muted playsinline>` with `so_0` poster (`f_auto,q_auto,w_1200`) and capped `<source>` (`f_auto,q_auto:eco,vc_auto,w_720,ac_none`).
+- HTML5 `<video preload="none" muted playsinline>` with **uploaded** poster URL and full-byte `<source>` via `r2PublicUrl()`.
 - `public/assets/js/media.js`: `IntersectionObserver` pause off-screen + `prefers-reduced-motion` respect + static Lite YouTube click-to-load handler (no React).
 - Wire global/event media slots into `public/index.php` and `public/events/detail.php`.
 
 **Verification:**
-- [ ] DOM renders transformed poster + eco video sources (no raw Cloudinary originals)
+- [ ] DOM renders `r2PublicUrl()` poster + video sources (no transform CDN)
 - [ ] Off-screen video pauses automatically; `prefers-reduced-motion` suppresses autoplay
 - [ ] `php -l` passes
 
@@ -337,13 +338,13 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 **Scope:**
 - `lib/sanitize.php`: server-side HTML allowlist sanitizer using built-in `DOMDocument` (strips `<script>`, `on*` handlers, `javascript:` URIs, `data:image/` URIs; allows safe prose tags `p,h2,h3,ul,ol,li,blockquote,a,strong,em,br`).
 - Resource validation in `lib/validators.php` discriminating all 6 types (`BLOG`, `TESTIMONY`, `ARTICLE`, `BOOK`, `TRACT`, `POSTER`).
-- `public/api/admin/resources.php` + `public/admin/resources.php`: CRUD, unique slug check, Cloudinary Upload API `destroy()` cleanup on cover/file delete, cache bust on save.
+- `public/api/admin/resources.php` + `public/admin/resources.php`: CRUD, unique slug check, `r2DeleteObject()` cleanup on cover/file delete, cache bust on save.
 
 **Do not:** `sql/` edits.
 
 **Verification:**
 - [ ] `<script>` tags and `data:image/` payloads in `content` are rejected or stripped before DB save
-- [ ] Admin publishes 1 `BLOG` and 1 `TRACT` (PDF `file_public_id`); delete cleans up Cloudinary assets
+- [ ] Admin publishes 1 `BLOG` and 1 `TRACT` (PDF `file_public_id`); delete cleans up R2 objects
 - [ ] `php -l` passes
 
 ---
@@ -355,32 +356,32 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 **Scope:**
 - Cached public feed query explicitly **omitting** `content` column.
 - `public/resources/index.php`: type filter tabs + debounced search (vanilla JS).
-- `public/resources/detail.php`: renders sanitized `content`, tract PDF cover (`pg_1`), and `fl_attachment` download link via `lib/cloudinary.php`.
+- `public/resources/detail.php`: renders sanitized `content`, tract **uploaded** cover image, and direct PDF download via `r2PublicUrl()`.
 
 **Do not:** Change validators, sanitizer, or schema.
 
 **Verification:**
 - [ ] Feed SQL query selects metadata columns only (no `content`)
-- [ ] `/resources/{slug}` renders cleanly; tract `pg_1` cover + download work
+- [ ] `/resources/{slug}` renders cleanly; tract cover + PDF download work
 - [ ] `php -l` passes
 
 ---
 
-## IMP-11 — Activities hub + ministry detail (public read)
+## IMP-11 — Activities hub + detail (public read)
 
-**Primary specs:** [`09-ministries-activities.md`](09-ministries-activities.md) §1–2, §6–7 — **PHP rewrite pending**; Cloudinary delivery in [`04-media.md`](04-media.md).
+**Primary specs:** [`09-activities.md`](09-activities.md) §1–2, §6–7 — **PHP rewrite pending**; R2 delivery in [`04-media.md`](04-media.md) / [v2/cloudflare/05-public-delivery.md](v2/cloudflare/05-public-delivery.md).
 
 **Scope:**
-- `lib/ministries-public.php`: hub list + by-slug detail (`hero_mode`, `hero_config`, first page `ministry_media_items`).
+- `lib/activities-public.php`: hub list + by-slug detail (`hero_mode`, `hero_config`, first page `activity_media_items`).
 - `public/activities/index.php` (cache `activities_list`) + `public/activities/detail.php` (cache `activity_{slug}`).
-- `public/assets/js/ministry-media.js` (lightbox + Load more UX); port patterns from obsolete gallery lightbox only — **do not** add `gallery.js` or `public/gallery.php`.
-- `ministryGridUrl()` / `ministryLightboxUrl()` in `lib/cloudinary.php` (add in IMP-05 if missing).
+- `public/assets/js/activity-media.js` (lightbox + Load more UX); port patterns from obsolete gallery lightbox only — **do not** add `gallery.js` or `public/gallery.php`.
+- Grid/lightbox URLs via `r2PublicUrl()` in templates or thin helpers in `lib/r2.php`.
 - Optional `public/api/activities-media.php` for Load more JSON.
 
-**Do not:** Gallery album browse, cross-ministry featured feeds, or [`08-gallery.md`](08-gallery.md) artifacts.
+**Do not:** Gallery album browse, cross-activity featured feeds, or [`08-gallery.md`](08-gallery.md) artifacts.
 
 **Verification:**
-- [ ] `/activities` lists only `is_published = 1` ministries; unknown slug → 404
+- [ ] `/activities` lists only `is_published = 1` activities; unknown slug → 404
 - [ ] Detail SSR hero modes `image` / `video` / `carousel` + ≤12 media; Load more only if count > 12
 - [ ] Canonical strips `?cursor=` per [`09-seo.md`](../best-practices/09-seo.md)
 - [ ] Legacy URLs per §3 when `web.config`/`dev-router` updated
@@ -388,24 +389,24 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 
 ---
 
-## IMP-12A — Ministry admin: CRUD, hero editor, batch media upload
+## IMP-12A — Activity admin: CRUD, hero editor, batch media upload
 
-**Primary specs:** [`09-ministries-activities.md`](09-ministries-activities.md) §5 — **PHP rewrite pending**; signing whitelist in [`04-media.md`](04-media.md) (`presetKey: ministries`).
+**Primary specs:** [`09-activities.md`](09-activities.md) §5 — **PHP rewrite pending**; signing whitelist in [`04-media.md`](04-media.md) (`presetKey: activities`).
 
 *Obsolete gallery IMP-12A/12B (album CRUD) is retired — this wave replaces it.*
 
 **Scope:**
-- `public/admin/activities.php`, `public/api/admin/activities.php`: `upsertMinistry`, hero mode + `hero_config`, `batchCreateMediaItems`, `deleteMediaItems`, `reorderMediaItems`.
-- `public/assets/js/ministry-media-upload.js` — signed **`presetKey: 'ministries'`** → folder `lovefeast/ministries` (no PHP upload bytes); reuse **`prepareImageBlobForUpload()`** from [`04-media.md`](04-media.md) §3.4.
+- `public/admin/activities.php`, `public/api/admin/activities.php`: `upsertActivity`, hero mode + `hero_config`, `batchCreateMediaItems`, `deleteMediaItems`, `reorderMediaItems`.
+- `public/assets/js/activity-media-upload.js` — presigned **`presetKey: 'activities'`** → `{R2_KEY_PREFIX}/activities/` (no PHP upload bytes); reuse **`prepareImageBlobForUpload()`** from [`04-media.md`](04-media.md).
 - Smaller batches OK: e.g. **1–50** items per `batchCreateMediaItems`; client concurrency **max 4**.
 - **IMP-12B (folded into 12A):** bulk delete in chunks, hero/carousel slot repair on save — verification sub-bullets below, not a separate agent wave.
 
 **Do not:** Gallery album CRUD, `gallery-upload.js`, or [`08-gallery.md`](08-gallery.md) artifacts.
 
 **Verification:**
-- [ ] Saving ministry updates `activities_list` + `activity_{slug}` caches + `sitemap_xml`
-- [ ] Media `public_id` validated for **`{CLOUDINARY_FOLDER_PREFIX}/ministries/`** prefix before commit (folder authority: `04-media.md`; product spec may lag until follow-up sync)
-- [ ] Reorder + bulk delete post-commit `cloudinaryDeleteBatch()` where applicable
+- [ ] Saving activity updates `activities_list` + `activity_{slug}` caches + `sitemap_xml`
+- [ ] Media `public_id` validated for **`{R2_KEY_PREFIX}/activities/`** prefix before commit ([v2/cloudflare/02-object-keys-and-mysql.md](v2/cloudflare/02-object-keys-and-mysql.md))
+- [ ] Reorder + bulk delete post-commit `r2DeleteBatch()` where applicable
 - [ ] `php -l` passes
 
 ---
@@ -453,7 +454,7 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 
 **Scope:**
 - `public/sitemap.php` (cached in `lib/cache.php`, rewritten from `/sitemap.xml` via `web.config` and `scripts/dev-router.php`) + `public/robots.txt`.
-- Server-rendered `<title>`, `<meta name="description">`, `<link rel="canonical">`, Open Graph tags, and JSON-LD in `templates/header.php` for home, events, resources, and **activities hub + ministry detail** (`CollectionPage` / `WebPage` per [`09-seo.md`](../best-practices/09-seo.md) §5).
+- Server-rendered `<title>`, `<meta name="description">`, `<link rel="canonical">`, Open Graph tags, and JSON-LD in `templates/header.php` for home, events, resources, and **activities hub + detail** (`CollectionPage` / `WebPage` per [`09-seo.md`](../best-practices/09-seo.md) §5).
 - Sitemap: **never** emit `/gallery` or other retired gallery URLs (legacy paths 301 only).
 
 **Manual:** Submit `https://lovefeast.in/sitemap.xml` in Search Console after go-live.
@@ -471,9 +472,9 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 
 **Scope:**
 - Audit all public `SELECT` queries: explicit column lists, no full-table scans on `/`, efficient lists on `/activities`.
-- Audit all Cloudinary URLs: width caps, `f_auto,q_auto`, hero video eco transforms + `preload="none"`.
+- Audit all R2 public URLs: correct keys, uploaded posters, hero video `preload="none"`.
 - Audit cache coverage and admin cache-bust hooks across events, media, resources, activities, and sitemap.
-- Activities public pages: defer `ministry-media.js`; hub/detail cache keys; view-source JSON-LD for `/activities` and `/activities/{slug}` (payload size, single `jsonLdScript()` block).
+- Activities public pages: defer `activity-media.js`; hub/detail cache keys; view-source JSON-LD for `/activities` and `/activities/{slug}` (payload size, single `jsonLdScript()` block).
 - Security sweep: verify zero secrets under `public/`, `assertAdmin()` + CSRF on every admin POST, `e()` escaping across public views.
 - Optional `WAVES-LOG.md` at repo root recording smoke results.
 
@@ -538,14 +539,14 @@ Run **only** if production applied IMP-02 before 2026-12-02 with nullable or non
 - Keyboard focus states and clear upload/batch feedback for volunteers.
 
 **Verification:**
-- [ ] Volunteer usability sign-off; zero regression on CSRF, admin login, Cloudinary upload, or batch email
+- [ ] Volunteer usability sign-off; zero regression on CSRF, admin login, R2 upload, or batch email
 - [ ] `php -l` passes
 
 ---
 
 ## Production deploy gates
 
-Before first production deploy (after **IMP-16**), verify all 11 gates in [`00-architecture.md`](00-architecture.md) §7 (PHP 8.2+, extensions + cURL CA bundle, IIS `web.config` 301s + sitemap rewrite, MySQL UTC/utf8mb4, `open_basedir` + writable `private/cache/`, Resend API, Brevo HTTPS API, whitelisted Cloudinary upload, rate-limited admin username/password login, CSRF + POST-only logout smoke).
+Before first production deploy (after **IMP-16**), verify all 11 gates in [`00-architecture.md`](00-architecture.md) §7 (PHP 8.2+, extensions + cURL CA bundle, IIS `web.config` 301s + sitemap rewrite, MySQL UTC/utf8mb4, `open_basedir` + writable `private/cache/`, Resend API, Brevo HTTPS API, R2 presigned upload smoke, rate-limited admin username/password login, CSRF + POST-only logout smoke).
 
 Deploy reminder: upload **only** `public/*` → Plesk `httpdocs`; keep `lib/`, `private/`, and `templates/` adjacent outside `httpdocs` (or use `_lib`/`_private`/`_templates` + `<hiddenSegments>` fallback if `open_basedir` blocks parent paths).
 
@@ -569,12 +570,13 @@ Deploy reminder: upload **only** `public/*` → Plesk `httpdocs`; keep `lib/`, `
 | 2026-12-01 | IMP-04: username + password login; removed Google OAuth / `login-backup` from spec |
 | 2026-12-02 | IMP-04 aligned to single `ADMIN_USERNAME`, `auth_sig`, `currentAdmin()`, `private/sessions/` |
 | 2026-12-02 | IMP-02/06: `members.email` NOT NULL + UNIQUE; IMP-02-HF + `sql/002_registration_email.sql`; IMP-06 pre-TX duplicate-email validation |
-| 2026-12-02 | Global rule #7 + IMP-08A/12A: admin on-site upload → Cloudinary API; zero upload bytes through PHP |
+| 2026-12-02 | Global rule #7 + IMP-08A/12A: admin direct upload; zero upload bytes through PHP |
 | 2026-12-02 | Public IA: `/activities` + `/activities/{slug}`; IMP-11/12 replace gallery |
 | 2026-12-02 | **IMP-17C retired**; site-wide light/dark tokens (IMP-17A/B) |
-| 2026-12-02 | Ministry-centric spec `09-ministries-activities.md`; `ministries-public.php`; `activities_list` cache |
-| 2026-12-02 | Ministries DDL v2 in `001_core.sql`; seed 2 ministries; no `gallery_*` |
-| 2026-12-02 | IMP-11/12A resequence; `ministries` Cloudinary preset; activities JSON-LD in IMP-15 |
+| 2026-12-02 | Activities spec (`09-activities.md`); `activities_list` cache |
+| 2026-12-02 | Activities DDL v2 in `001_core.sql`; seed 2 activities; no `gallery_*` |
+| 2026-12-02 | IMP-11/12A resequence; activities JSON-LD in IMP-15 |
+| 2026-12-08 | R2 replaces Cloudinary in IMP-05/08/09/12A; `presetKey: activities`; `lib/r2.php` |
 | 2026-12-02 | IMP-17A: `design/design-settings.json`, `lib/design.php`, `design_tokens_json` cache |
 
 ---

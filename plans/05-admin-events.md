@@ -1,6 +1,6 @@
 # Love Feast v2 — Events, Public Registration & Admin Backend (PHP)
 
-**Phases 5–6 — events core.** Product rules, frozen form field names, admin UX, and PHP file map for **IMP-06** (public events + registration), **IMP-07** (admin events CRUD + registrant viewer), and **IMP-08A** (media slot wiring summary). MySQL DDL, PDO transactions, and cache mechanics defer to [`02-database-mysql.md`](../best-practices/02-database-mysql.md). Auth, honeypot, blind JSON, and rate limits defer to [`03-auth-security.md`](../best-practices/03-auth-security.md). Cloudinary admin signed upload (admin UI → Upload API), signing, and destroy mechanics defer to [`04-media.md`](04-media.md) Part 3.
+**Phases 5–6 — events core.** Product rules, frozen form field names, admin UX, and PHP file map for **IMP-06** (public events + registration), **IMP-07** (admin events CRUD + registrant viewer), and **IMP-08A** (media slot wiring summary). MySQL DDL, PDO transactions, and cache mechanics defer to [`02-database-mysql.md`](../best-practices/02-database-mysql.md). Auth, honeypot, blind JSON, and rate limits defer to [`03-auth-security.md`](../best-practices/03-auth-security.md). R2 presigned upload (admin UI → PUT), signing, and delete mechanics defer to [`04-media.md`](04-media.md) and [v2/cloudflare/](v2/cloudflare/README.md).
 
 **Conflict order:** [`../TECH-STACK.md`](../TECH-STACK.md) → [`00-architecture.md`](00-architecture.md) §4–5 → [`00-implementation-waves-php.md`](00-implementation-waves-php.md) (IMP-06, IMP-07, IMP-08A) → [`02-database-mysql.md`](../best-practices/02-database-mysql.md) → [`03-auth-security.md`](../best-practices/03-auth-security.md).
 
@@ -19,6 +19,8 @@
 | **IMP-08A** | `public/assets/js/admin-upload.js`, `public/api/admin/media.php`, `public/admin/media.php` (slot UI wired into `public/admin/events.php`); signing from **IMP-05** — [`04-media.md`](04-media.md) |
 
 Public hero HTML & `media.js` → **IMP-08B** / [`04-media.md`](04-media.md) §3.6. Bulk invites & CRM campaigns → **IMP-14** / [`11-crm-outreach.md`](11-crm-outreach.md).
+
+**Future split (registration rows vs membership book):** [`v2/membership-and-event-registrations.md`](v2/membership-and-event-registrations.md).
 
 ---
 
@@ -240,7 +242,7 @@ Do **not** send Resend on member field-only updates when `$isNew === false`.
 | **Status → `PAST` or `ARCHIVED`** | Same `UPDATE` sets `is_registration_open = 0` **and** `is_featured = 0` |
 | **Mark featured (`is_featured = 1`)** | Reject if status is `DRAFT`/`PAST`/`ARCHIVED`; single transaction clears previous `is_featured = 1` then sets target `is_featured = 1` (`02-database-mysql.md` §3.4) |
 | **`options` JSON patch** | Read current JSON (`json_decode($row['options'] ?? '{}', true)`), merge patched keys, write back — never wipe unrelated keys |
-| **Delete event** | Allow hard delete **only** if `status === 'DRAFT'` or `COUNT(event_registrations) === 0` (else return 409 instructing admin to use `ARCHIVED`). On hard delete: remove event `media_assets` rows (`slot_scope = $eventId`), commit, then post-commit `try/catch` `cloudinaryDestroy()` each old `public_id` |
+| **Delete event** | Allow hard delete **only** if `status === 'DRAFT'` or `COUNT(event_registrations) === 0` (else return 409 instructing admin to use `ARCHIVED`). On hard delete: remove event `media_assets` rows (`slot_scope = $eventId`), commit, then post-commit `try/catch` `r2DeleteObject()` each old `public_id` |
 | **Cache bust on save/delete** | `cacheBust(array_unique(['active_event', 'public_events_list', 'event_' . $oldSlug, 'event_' .$newSlug, 'sitemap_xml']))` |
 
 ### 3.2 Registrant viewer & CSV export
@@ -255,7 +257,7 @@ Full pipeline lives in [`04-media.md`](04-media.md) §3.3–3.5:
 
 1. Wire `public/assets/js/admin-upload.js` (`presetKey: 'events'`) into `public/admin/events.php` and `public/admin/media.php`.
 2. Submit slot metadata to `public/api/admin/media.php` (`assertAdmin(true)` + `verifyCsrf(true)`).
-3. Upsert `media_assets` on `(slot_scope, slot_key)` → commit → `cacheBust(['site_media_global', 'active_event', 'event_' . $slug])` → post-commit `try/catch` `cloudinaryDestroy()` if `public_id` changed.
+3. Upsert `media_assets` on `(slot_scope, slot_key)` → commit → `cacheBust(['site_media_global', 'active_event', 'event_' . $slug])` → post-commit `try/catch` `r2DeleteObject()` if `public_id` changed.
 
 ### 3.4 Deferred to IMP-14
 
@@ -305,4 +307,4 @@ Bulk event invites, Brevo HTTPS batches, `email_sends` tracking, and invite cool
 
 ---
 
-*Next feature specs: [`07-resources.md`](07-resources.md) (IMP-09/10), [`09-ministries-activities.md`](09-ministries-activities.md) (IMP-11/12), [`11-crm-outreach.md`](11-crm-outreach.md) (IMP-13/14).*
+*Next feature specs: [`07-resources.md`](07-resources.md) (IMP-09/10), [`09-activities.md`](09-activities.md) (IMP-11/12), [`11-crm-outreach.md`](11-crm-outreach.md) (IMP-13/14).*

@@ -1,0 +1,9 @@
+﻿# Framer code export — read-only snapshot
+# plans/v2/best-practices/framer-to-production.md §0
+# plans/v2/best-practices/framer-html-with-runtime-traps.md Rule 1
+framer-*/scripts/**
+framer-*/**/*.mjs
+framer-*/assets/fonts/**
+framer-*/export.log
+framer-*/subpages/trips*.html
+framer-*/subpages/journal*.html

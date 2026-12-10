@@ -57,7 +57,17 @@ if ($adminShowChrome && function_exists('csrfToken')) {
 <?php if ($adminShowChrome): ?>
     <header class="admin-chrome">
         <div class="admin-chrome__inner">
-            <a class="admin-chrome__brand" href="/admin/"><?= e($siteName) ?> Admin</a>
+            <a class="admin-chrome__brand admin-chrome__brand-link" href="/admin/">
+                <img
+                    class="admin-chrome__brand-mark"
+                    src="<?= e(publicAssetVersionUrl('/assets/images/brand/logo-sun-footer.svg')) ?>"
+                    alt=""
+                    width="32"
+                    height="32"
+                    decoding="async"
+                >
+                <span class="admin-chrome__brand-name"><?= e($siteName) ?> Admin</span>
+            </a>
             <?php if ($chromeUser !== ''): ?>
                 <span class="lede admin-chrome__user"><?= e($chromeUser) ?></span>
             <?php endif; ?>

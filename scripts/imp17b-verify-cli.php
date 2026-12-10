@@ -48,13 +48,54 @@ if (!str_contains($header, 'site-nav-dialog')) {
 if (!str_contains($header, 'site-theme-toggle')) {
     imp17bFail('header missing theme toggle');
 }
-imp17bOk('header chrome');
+if (!str_contains($header, 'motion.css')) {
+    imp17bFail('header missing motion.css');
+}
+if (!str_contains($header, 'designExternalStylesheetHref')) {
+    imp17bFail('header missing designExternalStylesheetHref');
+}
+if (!str_contains($header, 'use.typekit.net')) {
+    imp17bFail('header missing Typekit preconnect/stylesheet hook');
+}
+$designPhp = (string) file_get_contents($root . '/lib/design.php');
+if (!str_contains($designPhp, 'function designExternalStylesheetHref')) {
+    imp17bFail('design.php missing designExternalStylesheetHref');
+}
+if (!str_contains($designPhp, 'function designDisplayDharmaStylesheetHref')) {
+    imp17bFail('design.php missing designDisplayDharmaStylesheetHref');
+}
+if (!str_contains($header, 'designDisplayDharmaStylesheetHref')) {
+    imp17bFail('header missing designDisplayDharmaStylesheetHref');
+}
+if (!str_contains($designPhp, 'designIsValidExternalStylesheetUrl')) {
+    imp17bFail('design.php missing external stylesheet URL validation');
+}
+$tokensCss = (string) file_get_contents($root . '/public/assets/css/tokens.css');
+if (str_contains($tokensCss, 'LoveFeastDisplay.woff2') || str_contains($tokensCss, 'LoveFeastSans.woff2')) {
+    imp17bFail('tokens.css must not reference missing LoveFeast woff2 @font-face');
+}
+imp17bOk('header chrome + Typekit wiring');
 
 $footer = (string) file_get_contents($root . '/templates/footer.php');
 if (!str_contains($footer, '/assets/js/nav.js')) {
     imp17bFail('footer missing nav.js');
 } else {
     imp17bOk('footer nav.js');
+}
+if (!str_contains($footer, '/assets/js/motion.js')) {
+    imp17bFail('footer missing motion.js');
+} else {
+    imp17bOk('footer motion.js');
+}
+if (!str_contains($footer, '/assets/js/registration.js')) {
+    imp17bFail('footer missing registration.js');
+} else {
+    imp17bOk('footer registration.js');
+}
+if (!str_contains((string) file_get_contents($root . '/templates/partials/registration-form.php'), 'data-reg-form-status')) {
+    imp17bFail('registration-form missing status region');
+} else {
+    imp17bOk('registration form status');
 }
 
 $navJs = (string) file_get_contents($root . '/public/assets/js/nav.js');

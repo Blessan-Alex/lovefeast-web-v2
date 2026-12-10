@@ -13,10 +13,14 @@ const DESIGN_COLOR_KEYS = [
     'bgElevated',
     'textPrimary',
     'textMuted',
+    'textMutedStrong',
+    'textOnImagery',
     'brandPrimary',
     'brandOnPrimary',
     'brandSecondary',
     'borderSubtle',
+    'heroPanelSky',
+    'heroFieldGreen',
 ];
 
 function designSettingsPath(): string
@@ -32,28 +36,39 @@ function designFallbackTokens(): array
     return [
         'version' => DESIGN_SETTINGS_VERSION,
         'light' => [
-            'bgSurface' => '#f7f4ef',
-            'bgElevated' => '#efe9e0',
-            'textPrimary' => '#1a1a1a',
-            'textMuted' => '#5c5a57',
-            'brandPrimary' => '#5c3d2e',
+            'bgSurface' => '#faf7f0',
+            'bgElevated' => '#fcf9f3',
+            'textPrimary' => '#211d16',
+            'textMuted' => '#bcb4a3',
+            'textMutedStrong' => '#857e70',
+            'textOnImagery' => '#fffaf0',
+            'brandPrimary' => '#570313',
             'brandOnPrimary' => '#ffffff',
-            'brandSecondary' => '#8b6b4a',
-            'borderSubtle' => 'rgba(28, 25, 23, 0.12)',
+            'brandSecondary' => '#d19617',
+            'borderSubtle' => 'rgba(33, 29, 22, 0.12)',
+            'heroPanelSky' => '#43a2d5',
+            'heroFieldGreen' => '#378859',
         ],
         'dark' => [
-            'bgSurface' => '#121212',
-            'bgElevated' => '#1e1e1e',
-            'textPrimary' => '#ededed',
-            'textMuted' => '#a3a3a3',
-            'brandPrimary' => '#d4a574',
-            'brandOnPrimary' => '#1a1a1a',
-            'brandSecondary' => '#c9b896',
-            'borderSubtle' => 'rgba(255, 255, 255, 0.12)',
+            'bgSurface' => '#14120e',
+            'bgElevated' => '#1c1913',
+            'textPrimary' => '#f3ecdf',
+            'textMuted' => '#a9a190',
+            'textMutedStrong' => '#8f887a',
+            'textOnImagery' => '#f3ecdf',
+            'brandPrimary' => '#b82839',
+            'brandOnPrimary' => '#ffffff',
+            'brandSecondary' => '#d19617',
+            'borderSubtle' => 'rgba(243, 236, 223, 0.12)',
+            'heroPanelSky' => '#43a2d5',
+            'heroFieldGreen' => '#378859',
         ],
         'typography' => [
-            'fontDisplay' => 'LoveFeastDisplay',
-            'fontSans' => 'LoveFeastSans',
+            'externalStylesheet' => 'https://use.typekit.net/nsn1rrd.css',
+            'displayDharmaStylesheet' => 'https://use.typekit.net/dxp6jei.css',
+            'fontDisplay' => 'neue-haas-grotesk-display',
+            'fontSans' => 'neue-haas-grotesk-text',
+            'fontDharma' => 'dharma-gothic-e',
             'scale' => [
                 'textHero' => 'clamp(2.25rem, 5vw + 1rem, 4.75rem)',
                 'textSection' => 'clamp(1.75rem, 3vw + 0.75rem, 3rem)',
@@ -64,6 +79,11 @@ function designFallbackTokens(): array
             'radiusCard' => '0.75rem',
             'radiusBtn' => '0.5rem',
             'spaceSection' => 'clamp(3.5rem, 6vw, 7rem)',
+        ],
+        'header' => [
+            'sticky' => true,
+            'logoMaxHeightPx' => 48,
+            'navMobileBreakpointPx' => 810,
         ],
     ];
 }
@@ -102,6 +122,59 @@ function designIsValidCssLength(string $value): bool
 function designIsValidFontFamily(string $value): bool
 {
     return $value !== '' && preg_match('/^[a-zA-Z0-9 _-]{1,64}$/', $value) === 1;
+}
+
+function designIsValidExternalStylesheetUrl(string $value): bool
+{
+    $value = trim($value);
+    if ($value === '' || strlen($value) > 512) {
+        return false;
+    }
+    $parts = parse_url($value);
+    if (!is_array($parts)) {
+        return false;
+    }
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $host = strtolower((string) ($parts['host'] ?? ''));
+    if ($scheme !== 'https' || $host !== 'use.typekit.net') {
+        return false;
+    }
+    $path = (string) ($parts['path'] ?? '');
+    if ($path === '' || str_contains($path, '..')) {
+        return false;
+    }
+
+    return preg_match('/^\/[a-zA-Z0-9._-]+\.css$/', $path) === 1;
+}
+
+/**
+ * HTTPS Typekit stylesheet URL from typography.externalStylesheet, or null.
+ */
+function designExternalStylesheetHref(): ?string
+{
+    $tokens = getDesignTokens();
+    $typography = is_array($tokens['typography'] ?? null) ? $tokens['typography'] : [];
+    $url = isset($typography['externalStylesheet']) ? trim((string) $typography['externalStylesheet']) : '';
+    if ($url === '' || !designIsValidExternalStylesheetUrl($url)) {
+        return null;
+    }
+
+    return $url;
+}
+
+/**
+ * HTTPS Typekit stylesheet URL for Dharma Gothic (typography.displayDharmaStylesheet), or null.
+ */
+function designDisplayDharmaStylesheetHref(): ?string
+{
+    $tokens = getDesignTokens();
+    $typography = is_array($tokens['typography'] ?? null) ? $tokens['typography'] : [];
+    $url = isset($typography['displayDharmaStylesheet']) ? trim((string) $typography['displayDharmaStylesheet']) : '';
+    if ($url === '' || !designIsValidExternalStylesheetUrl($url)) {
+        return null;
+    }
+
+    return $url;
 }
 
 function designEscapeCssValue(string $value): ?string
@@ -154,6 +227,10 @@ function designBuildCssFragment(array $tokens): string
     }
     if (designIsValidFontFamily($fontSans)) {
         $rootExtra[] = '--font-sans: ' . designEscapeCssValue($fontSans) . ';';
+    }
+    $fontDharma = isset($typography['fontDharma']) ? (string) $typography['fontDharma'] : '';
+    if (designIsValidFontFamily($fontDharma)) {
+        $rootExtra[] = '--font-dharma: ' . designEscapeCssValue($fontDharma) . ';';
     }
 
     $scaleMap = [

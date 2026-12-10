@@ -22,7 +22,8 @@ body {
 
 .admin-page > h1 {
     text-wrap: balance;
-    font-size: 1.5rem;
+    font-size: var(--text-section, 1.75rem);
+    line-height: 1.2;
     margin: 0 0 0.75rem;
 }
 
@@ -34,6 +35,8 @@ body {
 .admin-chrome {
     background: var(--bg-elevated);
     border-bottom: 1px solid var(--border-subtle);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
+        0 4px 16px color-mix(in srgb, var(--text-primary) 6%, transparent);
     margin-bottom: 1.25rem;
     position: sticky;
     top: 0;
@@ -50,16 +53,29 @@ body {
     gap: 0.5rem 1rem;
 }
 
-.admin-chrome__brand {
+.admin-chrome__brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     font-weight: 700;
     color: var(--text-primary);
     text-decoration: none;
     margin-right: auto;
 }
 
-.admin-chrome__brand:focus-visible {
+.admin-chrome__brand-mark {
+    display: block;
+    flex-shrink: 0;
+}
+
+.admin-chrome__brand-name {
+    line-height: 1.2;
+}
+
+.admin-chrome__brand-link:focus-visible {
     outline: 2px solid var(--brand-primary);
     outline-offset: 2px;
+    border-radius: var(--radius-btn, 0.5rem);
 }
 
 .admin-chrome__nav {
@@ -87,8 +103,11 @@ body {
 }
 
 .admin-chrome__nav a[aria-current="page"] {
-    color: var(--brand-primary);
+    color: var(--text-primary);
     font-weight: 600;
+    background: var(--bg-surface);
+    border-radius: calc(var(--radius-card, 0.75rem) - 0.15rem);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
 .admin-chrome__logout {
@@ -246,6 +265,7 @@ body {
     max-width: 36rem;
     border-radius: var(--radius-card, 0.75rem);
     background: var(--bg-elevated);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 
 .admin-upload-progress {
@@ -279,4 +299,5 @@ body {
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card, 0.75rem);
     background: var(--bg-elevated);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--text-primary) 5%, transparent);
 }

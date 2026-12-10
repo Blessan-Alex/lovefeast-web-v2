@@ -1,6 +1,6 @@
 # Love Feast v2 — Polymorphic Resources & Content Engine (PHP)
 
-**Phase 7 — content engine.** Six resource types on one MySQL table: `BLOG`, `TESTIMONY`, `ARTICLE`, `BOOK`, `TRACT`, `POSTER`. Covers **IMP-09** (sanitizer, validators, admin CRUD) and **IMP-10** (public hub + detail reader). MySQL DDL, PDO options, and list-query discipline defer to [`02-database-mysql.md`](../best-practices/02-database-mysql.md). Admin auth, CSRF, and `e()` defer to [`03-auth-security.md`](../best-practices/03-auth-security.md). Cloudinary signing, PDF `pg_1` thumbs, and `fl_attachment` downloads defer to [`04-media.md`](04-media.md).
+**Phase 7 — content engine.** Six resource types on one MySQL table: `BLOG`, `TESTIMONY`, `ARTICLE`, `BOOK`, `TRACT`, `POSTER`. Covers **IMP-09** (sanitizer, validators, admin CRUD) and **IMP-10** (public hub + detail reader). MySQL DDL, PDO options, and list-query discipline defer to [`02-database-mysql.md`](../best-practices/02-database-mysql.md). Admin auth, CSRF, and `e()` defer to [`03-auth-security.md`](../best-practices/03-auth-security.md). R2 presigned uploads, uploaded tract covers, and direct PDF GET URLs defer to [`04-media.md`](04-media.md) and [v2/cloudflare/05-public-delivery.md](v2/cloudflare/05-public-delivery.md).
 
 **Conflict order:** [`../TECH-STACK.md`](../TECH-STACK.md) → [`00-architecture.md`](00-architecture.md) → [`00-implementation-waves-php.md`](00-implementation-waves-php.md) (IMP-09, IMP-10) → [`02-database-mysql.md`](../best-practices/02-database-mysql.md) → [`03-auth-security.md`](../best-practices/03-auth-security.md) → [`04-media.md`](04-media.md).
 
@@ -16,19 +16,19 @@
 
 | Wave | Primary files |
 |------|---------------|
-| **IMP-09** | `lib/sanitize.php`, `lib/validators.php` (resource rules), `public/admin/resources.php`, `public/api/admin/resources.php`; uploads via `public/assets/js/admin-upload.js` + `public/api/admin/sign-cloudinary.php` (`presetKey: "resources"`) |
+| **IMP-09** | `lib/sanitize.php`, `lib/validators.php` (resource rules), `public/admin/resources.php`, `public/api/admin/resources.php`; uploads via `public/assets/js/admin-upload.js` + `public/api/admin/sign-r2.php` (`presetKey: "resources"`) |
 | **IMP-10** | `lib/resources-public.php`, `public/resources/index.php`, `public/resources/detail.php`, `templates/` |
 
-Activities: [`09-ministries-activities.md`](09-ministries-activities.md). SEO: **IMP-15** / [`09-seo.md`](../best-practices/09-seo.md). Performance audit: **IMP-16** / [`12-performance.md`](../best-practices/12-performance.md).
+Activities: [`09-activities.md`](09-activities.md). SEO: **IMP-15** / [`09-seo.md`](../best-practices/09-seo.md). Performance audit: **IMP-16** / [`12-performance.md`](../best-practices/12-performance.md).
 
 ---
 
 ## 1. Core directives (80/20 content engine)
 
 1. **Single table, typed metadata:** One `resources` table holds shared columns; format-specific fields live in `metadata` (`JSON NULL`) validated and whitelisted in PHP.
-2. **Zero base64 in `content`:** Reject any `data:image/` or `data:video/` URI (case-insensitive) **before** sanitizing or saving to protect MySQL's 1 GB quota and keep all media on Cloudinary CDN.
+2. **Zero base64 in `content`:** Reject any `data:image/` or `data:video/` URI (case-insensitive) **before** sanitizing or saving to protect MySQL's 1 GB quota and keep all media on R2.
 3. **List vs detail projection:** Public feeds and hub cards **never** `SELECT content`. Only `/resources/{slug}` reads `MEDIUMTEXT`.
-4. **Cloudinary for binaries only:** Store `cover_public_id` and `file_public_id` on the row; track optional inline blog image `public_id`s in `metadata.inline_public_ids`. Validate every `public_id` against `/^[a-zA-Z0-9\/_-]+$/` and the configured `{CLOUDINARY_FOLDER_PREFIX}/` prefix before saving or destroying.
+4. **R2 for binaries only:** Store `cover_public_id` and `file_public_id` on the row (object keys with extensions); track optional inline blog image keys in `metadata.inline_public_ids`. Validate every `public_id` against allowed `{R2_KEY_PREFIX}/resources/` pattern before saving or deleting.
 5. **Tracts, posters & testimony videos:** Upload tract PDFs to **`/image/upload`** (never `/raw/upload`) so `pg_1` thumbnails work ([`04-media.md`](04-media.md)). Enable `mp4, webm` in `CLOUDINARY_PRESET_RESOURCES` if `VIDEO` testimonies are used. Phase A admin uses a plain `<textarea>` for `content` (no rich-text editor required).
 
 ---
@@ -47,8 +47,8 @@ Full DDL and indexes live in [`02-database-mysql.md`](../best-practices/02-datab
 | `excerpt` | VARCHAR(400) NULL | Cards / meta description (max 400 chars) |
 | `content` | MEDIUMTEXT NULL | Sanitized HTML; detail page only |
 | `author_name` | VARCHAR(120) NULL | |
-| `cover_public_id` | VARCHAR(255) NULL | Cloudinary cover/card image |
-| `file_public_id` | VARCHAR(255) NULL | Cloudinary tract PDF (`image`) or testimony video (`video`) |
+| `cover_public_id` | VARCHAR(255) NULL | R2 cover/card image key |
+| `file_public_id` | VARCHAR(255) NULL | R2 tract PDF or testimony video key |
 | `external_url` | VARCHAR(500) NULL | Strictly `http://` or `https://` |
 | `metadata` | JSON NULL | Type-specific whitelisted object (coerce `null` → `[]` in PHP) |
 | `is_featured` | TINYINT(1) NOT NULL | Default `0` (multiple resources may be featured) |
@@ -80,7 +80,7 @@ All admin POSTs require `_csrf` or `X-CSRF-Token` per [`03-auth-security.md`](..
 
 Implement `validateResourceInput(array $input): array` dispatching on `$input['type']`:
 
-- **Base64 guard:** Reject `content` matching `/data:(image|video)\//i` with: *"Inline base64 media is prohibited. Upload images via Cloudinary."*
+- **Base64 guard:** Reject `content` matching `/data:(image|video)\//i` with: *"Inline base64 media is prohibited. Upload images via admin (R2)."*
 - **URL guard:** If `externalUrl` is non-empty, require `filter_var($url, FILTER_VALIDATE_URL)` **and** `in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)` (blocks `javascript:` XSS).
 - **`public_id` guard:** Every non-empty `coverPublicId`, `filePublicId`, and `metadata.inline_public_ids[]` must match `/^[a-zA-Z0-9\/_-]+$/` and start with `config('CLOUDINARY_FOLDER_PREFIX') . '/'`.
 - **Slug:** If blank, `slugify($title)`. Validate regex + reserved words; on DB collision with another row, append `-` + 4 random lowercase alphanumeric chars.
@@ -96,7 +96,7 @@ Implement `validateResourceInput(array $input): array` dispatching on `$input['t
 | `TRACT` | `title`; `filePublicId` **or** `externalUrl` (cover uses `coverPublicId`, or falls back to `pg_1` of `filePublicId`) | `language` (required string), `page_count?` (int), `print_size?`, `file_size_kb?` (int) |
 | `POSTER` | `title`, `coverPublicId` | `orientation` (`PORTRAIT` \| `LANDSCAPE` \| `SQUARE`), `downloadable_high_res` (bool, default `false`), `dimensions?` |
 
-- **`TESTIMONY` with `media_format === 'VIDEO'`:** Require non-empty `filePublicId` (uploaded to Cloudinary `/video/upload`).
+- **`TESTIMONY` with `media_format === 'VIDEO'`:** Require non-empty `filePublicId` (uploaded to R2 under `resources/`).
 - **Publish timestamp:** When `status === 'PUBLISHED'` and existing `published_at` is `NULL`, set `published_at = UTC_TIMESTAMP()`.
 
 ---
@@ -112,7 +112,7 @@ Zero-dependency allowlist sanitizer using PHP's built-in `DOMDocument` + `libxml
 3. **Strict element + attribute allowlist (no blocklists):**
    - **Allowed elements (zero attributes):** `p`, `h2`, `h3`, `ul`, `ol`, `li`, `blockquote`, `strong`, `em`, `br`. (Disallow `h1` in body; unwrap unknown benign tags like `span`/`div` keeping text.)
    - **`a`:** Allow **only** `href` matching `http://`, `https://`, or `mailto:`; strip all other attributes; add `rel="noopener noreferrer"` on external `http(s)` links.
-   - **`img`:** Allow **only** `src` starting with `https://res.cloudinary.com/{CLOUDINARY_CLOUD_NAME}/image/upload/` (no `..` path segments, no `data:`) and `alt`. Drop the `<img>` element entirely if `src` fails validation.
+   - **`img`:** Allow **only** `src` under `R2_PUBLIC_BASE_URL` + `{R2_KEY_PREFIX}/resources/` (no `..` path segments, no `data:`) and `alt`. Drop the `<img>` element entirely if `src` fails validation.
 4. **Pipeline order on admin save:** Base64 guard → `validateResourceInput()` → `sanitizeResourceHtml($content)` → MySQL write.
 
 Public `detail.php` echoes sanitized `content` directly and escapes **every** non-HTML field (`title`, `excerpt`, `author_name`, `external_url`, attributes) with `e()`.
@@ -144,12 +144,12 @@ Public `detail.php` echoes sanitized `content` directly and escapes **every** no
 4. **Post-commit orphan cleanup (`try/catch`):**
    - Diff removed `cover_public_id`, `file_public_id`, and `metadata.inline_public_ids`.
    - Call `session_write_close()` if destroying >2 assets.
-   - Pass exact Cloudinary `resource_type`: `'image'` for covers, inline images, posters, and tract PDFs; `'video'` for `TESTIMONY` `file_public_id` when `media_format === 'VIDEO'`. Log failures without failing the HTTP response.
+   - Call `r2DeleteObject()` / `r2DeleteBatch()` for removed keys. Log failures without failing the HTTP response.
 
 ### Uploads
 
-- Reuse `public/assets/js/admin-upload.js` + `sign-cloudinary.php` (`presetKey: "resources"` → `lovefeast/resources`).
-- Images ≤ 10 MB after canvas prep (`/image/upload`); tract PDFs ≤ **8 MB** (`/image/upload`); testimony videos ≤ **10 MB** (`/video/upload`, HandBrake pre-pass per [`04-media.md`](04-media.md) Part 2). Large ebooks **> 8 MB** → `external_url` (Google Drive), not Cloudinary.
+- Reuse `public/assets/js/admin-upload.js` + `sign-r2.php` (`presetKey: "resources"` → `{R2_KEY_PREFIX}/resources/`).
+- Images ≤ 10 MB after canvas prep; tract PDFs ≤ **8 MB**; testimony videos ≤ **10 MB** (HandBrake pre-pass per [`04-media.md`](04-media.md) Part 2). Tracts require optional **uploaded cover** image (`cover_public_id`) — no auto PDF page thumbs. Large ebooks **> 8 MB** → `external_url` (Google Drive), not R2.
 
 ---
 
@@ -178,33 +178,33 @@ Explicit columns only (**never** `SELECT content` on list queries), `PDO::FETCH_
 
 | File | Behavior |
 |------|----------|
-| `public/resources/index.php` | Type tabs + vanilla JS filter/search; card images via `cloudinaryImageUrl($cover, 'f_auto,q_auto,w_600')` (for `TRACT` without custom cover, fallback to `cloudinaryPdfThumbUrl($file_public_id, 'w_600')`) |
-| `public/resources/detail.php` | Echoes sanitized `content`; escapes all metadata with `e()`; dates via `formatIst($published_at)`. **TRACT:** `cloudinaryPdfThumbUrl($file_public_id)` (`pg_1,f_auto,q_auto,w_800`) + `cloudinaryPdfDownloadUrl($file_public_id)` (`fl_attachment/...pdf`). **POSTER:** preview `w_1080` + `cloudinaryImageDownloadUrl($cover_public_id)` (`/image/upload/fl_attachment/{public_id}`) when `downloadable_high_res` is true. **BOOK / external:** `rel="noopener noreferrer"` |
+| `public/resources/index.php` | Type tabs + vanilla JS filter/search; card images via `r2PublicUrl($cover)` (TRACT: require `cover_public_id` or placeholder) |
+| `public/resources/detail.php` | Echoes sanitized `content`; escapes all metadata with `e()`; dates via `formatIst($published_at)`. **TRACT:** cover via `r2PublicUrl($cover_public_id)` + PDF link `r2PublicUrl($file_public_id)` with `Content-Disposition` from object metadata or dedicated download helper. **POSTER:** `r2PublicUrl($cover_public_id)` when `downloadable_high_res` is true. **BOOK / external:** `rel="noopener noreferrer"` |
 | `templates/` | Shared partials outside `httpdocs` |
 
 ---
 
-## 7. Storage & bandwidth matrix (1 GB MySQL + Cloudinary free)
+## 7. Storage & bandwidth matrix (1 GB MySQL + R2)
 
-| Type | MySQL storage | Cloudinary delivery |
-|------|---------------|---------------------|
-| **BLOG / ARTICLE** | Sanitized HTML in `content` (few KB/post) | Cover + inline images `f_auto,q_auto,w_1200`; base64 blocked |
-| **TESTIMONY** | `content` + `metadata` | Optional video (`file_public_id`) with `so_0` poster + HandBrake eco pass |
-| **BOOK** | Synopsis + `metadata` | Cover `w_600`; large ebooks linked via `external_url` |
-| **TRACT** | Metadata only | PDF (`image` resource type, ≤ **8 MB**): `pg_1` thumb + `fl_attachment` `.pdf` download |
-| **POSTER** | Metadata only | Single image upload: `w_1080` preview + `fl_attachment` download |
+| Type | MySQL storage | R2 delivery |
+|------|---------------|-------------|
+| **BLOG / ARTICLE** | Sanitized HTML in `content` (few KB/post) | Cover + inline images at `r2PublicUrl()`; base64 blocked |
+| **TESTIMONY** | `content` + `metadata` | Optional video (`file_public_id`) with **uploaded** poster + HandBrake prep |
+| **BOOK** | Synopsis + `metadata` | Cover image; large ebooks linked via `external_url` |
+| **TRACT** | Metadata only | PDF ≤ **8 MB** + uploaded cover image |
+| **POSTER** | Metadata only | Single high-res image object |
 
 ---
 
 ## 8. Agent verification checklist (IMP-09 & IMP-10 DoD)
 
 1. [ ] Zero new `sql/` migrations; all 6 ENUM types match IMP-02 / [`02-database-mysql.md`](../best-practices/02-database-mysql.md)
-2. [ ] `lib/sanitize.php` preserves UTF-8/Malayalam text, removes `<script>`/`<iframe>`/`<style>` subtrees, strips all non-whitelisted attributes, and drops `<img>` tags outside `https://res.cloudinary.com/{cloud}/image/upload/`
+2. [ ] `lib/sanitize.php` preserves UTF-8/Malayalam text, removes `<script>`/`<iframe>`/`<style>` subtrees, strips all non-whitelisted attributes, and drops `<img>` tags outside allowed `R2_PUBLIC_BASE_URL` resource prefixes
 3. [ ] Base64 `data:image/` rejected; `javascript:` in `externalUrl` rejected
 4. [ ] Public feed SQL omits `content`, binds `LIMIT` as `PDO::PARAM_INT`, and never writes arbitrary `?q=` searches to `private/cache/`
 5. [ ] `DRAFT`/`ARCHIVED` slugs return `404` on `/resources/{slug}`
-6. [ ] Admin update/delete busts old + new `type`, old + new `slug`, `public_resources_feed`, and `sitemap_xml`, and post-commit destroys removed Cloudinary assets with the correct `resource_type` (`image` vs `video`)
-7. [ ] Tract `pg_1` thumb + `.pdf` download and Poster image `fl_attachment` download both work
+6. [ ] Admin update/delete busts old + new `type`, old + new `slug`, `public_resources_feed`, and `sitemap_xml`, and post-commit deletes removed R2 objects
+7. [ ] Tract uploaded cover + PDF download and Poster image download both work
 8. [ ] Admin POST requires `assertAdmin(true)` + `verifyCsrf(true)`; `php -l` passes on all touched files
 
 ---
@@ -214,8 +214,9 @@ Explicit columns only (**never** `SELECT content` on list queries), `PDO::FETCH_
 | Date | Change |
 |------|--------|
 | 2026-11-26 | Migrated from Next/Prisma/Zod to PHP PDO, `DOMDocument` sanitizer, file cache, IMP-09/10 file map |
-| 2026-11-26 | Hardened `lib/sanitize.php` (PHP 8.2 UTF-8 XML PI, strict per-tag attribute allowlist, subtree deletion); blocked `javascript:` on `externalUrl`; added `cloudinaryImageDownloadUrl()` for posters vs PDFs; fixed `TESTIMONY` video `resource_type` cleanup; busted old `type` + `sitemap_xml`; auto-computed `reading_time_minutes`; banned caching arbitrary `?q=` search keys to disk |
+| 2026-11-26 | Hardened `lib/sanitize.php` (PHP 8.2 UTF-8 XML PI, strict per-tag attribute allowlist, subtree deletion); blocked `javascript:` on `externalUrl`; busted old `type` + `sitemap_xml`; auto-computed `reading_time_minutes`; banned caching arbitrary `?q=` search keys to disk |
+| 2026-12-08 | Media delivery: Cloudflare R2; tract uploaded covers (no `pg_1`) |
 
 ---
 
-*Next feature specs: [`09-ministries-activities.md`](09-ministries-activities.md) (IMP-11/12), [`11-crm-outreach.md`](11-crm-outreach.md) (IMP-13/14).*
+*Next feature specs: [`09-activities.md`](09-activities.md) (IMP-11/12), [`11-crm-outreach.md`](11-crm-outreach.md) (IMP-13/14).*

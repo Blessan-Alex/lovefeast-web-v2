@@ -49,5 +49,13 @@ $registrationFormId = $registrationFormId ?? 'event-registration';
         <input type="text" id="<?= e($registrationFormId) ?>-fax" name="church_fax_number" tabindex="-1" autocomplete="off">
     </div>
 
+    <p
+        class="reg-form__status"
+        data-reg-form-status
+        role="status"
+        aria-live="polite"
+        hidden
+    ></p>
+
     <button type="submit" class="reg-form__submit btn btn--primary">Register</button>
 </form>

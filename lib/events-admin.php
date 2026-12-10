@@ -56,7 +56,7 @@ function eventUtcFromDatetimeLocal(string $local): ?string
 
 function eventsAdminBustCache(?string $oldSlug, ?string $newSlug): void
 {
-    $keys = ['active_event', 'public_events_list', 'sitemap_xml'];
+    $keys = ['active_event', 'featured_carousel_home', 'public_events_list', 'sitemap_xml'];
     if ($oldSlug !== null && $oldSlug !== '') {
         $keys[] = 'event_' . $oldSlug;
     }

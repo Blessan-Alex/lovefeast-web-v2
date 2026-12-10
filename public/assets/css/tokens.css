@@ -4,23 +4,14 @@
     --container-narrow: 48rem;
     --container-default: 80rem;
     --container-wide: 90rem;
+    /* Framer Wayfare breakpoints — see design/reference/framer-wayfare-2026-12/tokens/breakpoints.json */
+    --bp-mobile-max: 809.98px;
+    --bp-tablet-min: 810px;
+    --bp-desktop-min: 1200px;
+    --bp-desktop-xl-min: 1440px;
 }
 
-@font-face {
-    font-family: LoveFeastDisplay;
-    src: url('/assets/fonts/LoveFeastDisplay.woff2') format('woff2');
-    font-weight: 400 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: LoveFeastSans;
-    src: url('/assets/fonts/LoveFeastSans.woff2') format('woff2');
-    font-weight: 400 600;
-    font-style: normal;
-    font-display: swap;
-}
+/* Web fonts: Adobe Fonts kit via typography.externalStylesheet in design-settings.json */
 
 html {
     color-scheme: light dark;

@@ -15,6 +15,23 @@
     max-width: var(--container-wide);
 }
 
+.text-hero {
+    font-family: var(--font-display, inherit);
+    font-size: var(--text-hero);
+    line-height: 1.1;
+}
+
+.text-section {
+    font-family: var(--font-display, inherit);
+    font-size: var(--text-section);
+    line-height: 1.15;
+}
+
+.text-body {
+    font-size: var(--text-body);
+    line-height: 1.5;
+}
+
 .btn {
     display: inline-flex;
     align-items: center;
@@ -94,6 +111,54 @@
 
 .btn--ghost:hover {
     background-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.btn--ghost-gold {
+    min-height: 48px;
+    padding-inline: 1.5rem;
+    background-color: transparent;
+    color: var(--brand-secondary);
+    border: 1px solid var(--text-primary);
+    font-weight: 500;
+}
+
+.btn--ghost-gold:hover {
+    background-color: color-mix(in srgb, var(--brand-secondary) 12%, transparent);
+    filter: none;
+}
+
+.btn--ghost-gold:focus-visible {
+    outline-color: var(--brand-secondary);
+}
+
+.btn--glass {
+    min-height: 48px;
+    padding-inline: 1.5rem;
+    backdrop-filter: blur(12px);
+    background-color: color-mix(in srgb, var(--brand-on-primary) 16%, transparent);
+    color: var(--brand-on-primary);
+    border: 1px solid color-mix(in srgb, var(--brand-on-primary) 38%, transparent);
+    font-weight: 500;
+}
+
+.btn--glass:hover {
+    background-color: color-mix(in srgb, var(--brand-on-primary) 26%, transparent);
+    filter: none;
+}
+
+.btn--glass-outline {
+    min-height: 48px;
+    padding-inline: 1.5rem;
+    backdrop-filter: blur(12px);
+    background-color: transparent;
+    color: var(--brand-on-primary);
+    border: 1px solid color-mix(in srgb, var(--brand-on-primary) 55%, transparent);
+    font-weight: 500;
+}
+
+.btn--glass-outline:hover {
+    background-color: color-mix(in srgb, var(--brand-on-primary) 12%, transparent);
+    filter: none;
 }
 
 .section {

@@ -27,23 +27,14 @@ if ($metaDescription === '') {
     $metaDescription = seoDefaultMetaDescription();
 }
 
-$navItems = [
-    'home' => ['label' => 'Home', 'href' => '/'],
-    'about' => ['label' => 'About', 'href' => '/about'],
-    'events' => ['label' => 'Events', 'href' => '/events'],
-    'resources' => ['label' => 'Resources', 'href' => '/resources'],
-    'activities' => ['label' => 'Activities', 'href' => '/activities'],
-    'donate' => ['label' => 'Donate', 'href' => '/donate'],
-    'privacy' => ['label' => 'Privacy', 'href' => '/privacy'],
-];
+require __DIR__ . '/partials/site-nav-items.php';
 
 $designTokens = getDesignTokens();
 $headerConfig = is_array($designTokens['header'] ?? null) ? $designTokens['header'] : [];
 $headerSticky = (bool) ($headerConfig['sticky'] ?? true);
 $logoMaxHeightPx = max(24, min(96, (int) ($headerConfig['logoMaxHeightPx'] ?? 48)));
-$navMobileBreakpointPx = max(320, min(1200, (int) ($headerConfig['navMobileBreakpointPx'] ?? 768)));
 $headerClass = 'site-header' . ($headerSticky ? ' site-header--sticky' : '');
-$headerStyle = '--header-logo-max: ' . $logoMaxHeightPx . 'px; --nav-mobile-bp: ' . $navMobileBreakpointPx . 'px';
+$headerStyle = '--header-logo-max: ' . $logoMaxHeightPx . 'px';
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="light" style="<?= e($headerStyle) ?>">
@@ -80,9 +71,24 @@ $headerStyle = '--header-logo-max: ' . $logoMaxHeightPx . 'px; --nav-mobile-bp: 
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:image" content="<?= e($ogImage) ?>">
     <?php endif; ?>
+    <?php
+    $typekitStylesheet = designExternalStylesheetHref();
+    $dharmaStylesheet = designDisplayDharmaStylesheetHref();
+    if ($typekitStylesheet !== null || $dharmaStylesheet !== null):
+        ?>
+    <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+    <link rel="preconnect" href="https://p.typekit.net" crossorigin>
+    <?php endif; ?>
+    <?php if ($typekitStylesheet !== null): ?>
+    <link rel="stylesheet" href="<?= e($typekitStylesheet) ?>">
+    <?php endif; ?>
+    <?php if ($dharmaStylesheet !== null): ?>
+    <link rel="stylesheet" href="<?= e($dharmaStylesheet) ?>">
+    <?php endif; ?>
     <?= designTokenStyleBlock() ?>
     <link rel="stylesheet" href="<?= e(publicAssetVersionUrl('/assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(publicAssetVersionUrl('/assets/css/components.css')) ?>">
+    <link rel="stylesheet" href="<?= e(publicAssetVersionUrl('/assets/css/motion.css')) ?>">
     <link rel="stylesheet" href="<?= e(publicAssetVersionUrl('/assets/css/site.css')) ?>">
     <?php if ($jsonLd !== ''): ?>
         <?= $jsonLd ?>
@@ -90,36 +96,61 @@ $headerStyle = '--header-logo-max: ' . $logoMaxHeightPx . 'px; --nav-mobile-bp: 
 </head>
 <body>
 <header class="<?= e($headerClass) ?>">
-    <div class="site-header__inner page">
-        <a class="site-logo" href="/"><?= e($siteName) ?></a>
-        <div class="site-header__actions">
-            <button type="button" class="site-theme-toggle btn btn--ghost" id="site-theme-toggle" aria-pressed="false">
-                Dark mode
-            </button>
-            <button
-                type="button"
-                class="site-nav-open btn btn--ghost"
-                id="site-nav-open"
-                aria-controls="site-nav-dialog"
-                aria-expanded="false"
-            >
-                Menu
-            </button>
+    <div class="site-header__wrap container">
+        <div class="site-nav-pill">
+            <a class="site-logo" href="/">
+                <img
+                    src="<?= e(publicAssetVersionUrl('/assets/images/brand/logo-sun-large.svg')) ?>"
+                    alt="<?= e($siteName) ?>"
+                    width="48"
+                    height="48"
+                    decoding="async"
+                >
+            </a>
+            <nav class="site-nav site-nav--desktop" aria-label="Main">
+                <ul class="site-nav__list">
+                    <?php foreach ($navItems as $key => $item): ?>
+                        <li>
+                            <a
+                                href="<?= e($item['href']) ?>"
+                                <?php if ($activeNav === $key): ?>aria-current="page"<?php endif; ?>
+                            ><?= e($item['label']) ?></a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </nav>
+            <div class="site-header__actions">
+                <button type="button" class="site-theme-toggle btn btn--ghost" id="site-theme-toggle" aria-pressed="false">
+                    Dark mode
+                </button>
+                <button
+                    type="button"
+                    class="site-nav-open btn btn--ghost"
+                    id="site-nav-open"
+                    aria-controls="site-nav-dialog"
+                    aria-expanded="false"
+                >
+                    Menu
+                </button>
+            </div>
         </div>
-        <nav class="site-nav site-nav--desktop" aria-label="Main">
-            <ul class="site-nav__list">
-                <?php foreach ($navItems as $key => $item): ?>
-                    <li>
-                        <a
-                            href="<?= e($item['href']) ?>"
-                            <?php if ($activeNav === $key): ?>aria-current="page"<?php endif; ?>
-                        ><?= e($item['label']) ?></a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-        </nav>
     </div>
 </header>
+<script>
+(function () {
+    try {
+        var theme = document.documentElement.dataset.theme;
+        var btn = document.getElementById('site-theme-toggle');
+        if (!btn || theme !== 'dark') {
+            return;
+        }
+        btn.setAttribute('aria-pressed', 'true');
+        btn.textContent = 'Light mode';
+    } catch (e) {
+        /* ignore */
+    }
+})();
+</script>
 <dialog class="site-nav-dialog" id="site-nav-dialog" aria-label="Main navigation">
     <nav class="site-nav site-nav--mobile" aria-label="Main">
         <ul class="site-nav__list">
@@ -137,5 +168,11 @@ $headerStyle = '--header-logo-max: ' . $logoMaxHeightPx . 'px; --nav-mobile-bp: 
         <button type="submit" class="btn btn--outline">Close</button>
     </form>
 </dialog>
-<main class="page">
-    <h1><?= e($pageHeading) ?></h1>
+<?php
+$mainClass = $mainClass ?? 'page';
+$pageHeadingClass = !empty($pageHeadingVisuallyHidden) ? 'page-heading page-heading--visually-hidden' : 'page-heading';
+?>
+<main class="<?= e($mainClass) ?>">
+    <?php if (empty($pageHeadingInHero)): ?>
+    <h1 class="<?= e($pageHeadingClass) ?>"><?= e($pageHeading) ?></h1>
+    <?php endif; ?>

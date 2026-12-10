@@ -1,0 +1,14 @@
+Upload this private/ folder to Plesk (sibling to httpdocs), EXCEPT:
+
+  DO NOT upload:
+    - env.local.php          (local dev only — would override production)
+    - cache/*                (dev cache files)
+    - sessions/sess_*        (dev session files)
+
+  DO upload:
+    - config.php
+    - env.local.production.php
+    - cache/.gitkeep         (or empty cache/ folder)
+    - sessions/.gitkeep      (or empty sessions/ folder)
+
+Hosting reads: env.local.production.php when env.local.php is missing.
